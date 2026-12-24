@@ -241,7 +241,7 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
       <div
         onMouseLeave={() => setIsVolumeHovered(false)}
         className={`flex items-center fixed bottom-0 m-5 left-0 ${
-          isVolumeOpen ? 'pointer-events-auto' : 'pointer-events-none'
+          isVolumeOpen ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
         }`}
       >
         <button
@@ -256,7 +256,7 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
         </button>
 
         <div
-          className={`relative pl-2.5 flex items-center origin-left transition-[opacity,transform] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
+          className={`relative pl-2.5 cursor-pointer flex items-center origin-left transition-[opacity,transform] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
             isVolumeOpen
               ? 'opacity-100 translate-x-0 scale-100 pointer-events-auto'
               : 'opacity-0 -translate-x-2 scale-95 pointer-events-none'
