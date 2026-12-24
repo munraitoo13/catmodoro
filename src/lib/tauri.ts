@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { AppConfig, TasksSnapshot, TimerSnapshot, TimerType } from '../types/timer'
+import type { AppConfig, DailyStats, TasksSnapshot, TimerSnapshot, TimerType } from '../types/timer'
 
 export const getState = (): Promise<TimerSnapshot> => invoke<TimerSnapshot>('get_state')
 
@@ -55,6 +55,11 @@ export const deleteTask = (id: string): Promise<TasksSnapshot> =>
 export const clearCompletedTasks = (): Promise<TasksSnapshot> =>
   invoke<TasksSnapshot>('clear_completed_tasks')
 
+export const getStats = (): Promise<DailyStats> => invoke<DailyStats>('get_stats')
+
+export const syncStatsDate = (date: string): Promise<DailyStats> =>
+  invoke<DailyStats>('sync_stats_date', { date })
+
 export const onTimerState = (handler: (snapshot: TimerSnapshot) => void): Promise<UnlistenFn> =>
   listen<TimerSnapshot>('timer-state', (event) => handler(event.payload))
 
@@ -63,3 +68,6 @@ export const onTimerPhaseChanged = (handler: (phase: TimerType) => void): Promis
 
 export const onTasksState = (handler: (snapshot: TasksSnapshot) => void): Promise<UnlistenFn> =>
   listen<TasksSnapshot>('tasks-state', (event) => handler(event.payload))
+
+export const onStatsState = (handler: (stats: DailyStats) => void): Promise<UnlistenFn> =>
+  listen<DailyStats>('stats-state', (event) => handler(event.payload))

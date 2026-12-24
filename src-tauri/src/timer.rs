@@ -1,6 +1,7 @@
 use crate::audio;
 use crate::config::AppConfig;
 use crate::i18n::{self, resolve_locale, Language};
+use crate::stats::StatsStore;
 use crate::tasks::TasksStore;
 use crate::tray;
 use serde::{Deserialize, Serialize};
@@ -183,6 +184,9 @@ impl TimerEngine {
             )
         };
         let completed_task = if prev_phase == TimerType::Work {
+            if let Some(stats) = app.try_state::<StatsStore>() {
+                stats.record_focus(app);
+            }
             app.try_state::<TasksStore>()
                 .and_then(|tasks| tasks.record_focus_completion(app))
         } else {
@@ -262,6 +266,9 @@ impl TimerEngine {
                 };
 
                 let completed_task = if finished_phase == Some(TimerType::Work) {
+                    if let Some(stats) = app.try_state::<StatsStore>() {
+                        stats.record_focus(&app);
+                    }
                     app.try_state::<TasksStore>()
                         .and_then(|tasks| tasks.record_focus_completion(&app))
                 } else {

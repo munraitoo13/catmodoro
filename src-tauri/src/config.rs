@@ -5,6 +5,7 @@ use tauri::{AppHandle, Manager};
 
 pub const CONFIG_FILE_NAME: &str = "settings.json";
 const TASKS_FILE_NAME: &str = "tasks.json";
+const STATS_FILE_NAME: &str = "stats.json";
 const LOCATION_FILE_NAME: &str = "location.json";
 const LEGACY_STORE_KEY: &str = "config";
 
@@ -228,6 +229,14 @@ pub fn move_config_dir(
             std::fs::copy(&old_tasks, &new_tasks)
                 .map_err(|e| format!("Failed to copy tasks to new folder: {e}"))?;
             let _ = std::fs::remove_file(&old_tasks);
+        }
+
+        let old_stats = old_dir.join(STATS_FILE_NAME);
+        let new_stats = new_dir.join(STATS_FILE_NAME);
+        if old_stats.exists() && old_stats != new_stats {
+            std::fs::copy(&old_stats, &new_stats)
+                .map_err(|e| format!("Failed to copy stats to new folder: {e}"))?;
+            let _ = std::fs::remove_file(&old_stats);
         }
     }
 

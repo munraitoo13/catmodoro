@@ -47,3 +47,8 @@ export interface TasksSnapshot {
   items: TaskItem[]
   activeTaskId: string | null
 }
+
+export interface DailyStats {
+  date: string
+  completedFocus: number
+}

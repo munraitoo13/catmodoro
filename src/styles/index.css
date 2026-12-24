@@ -147,9 +147,31 @@
     stroke 300ms ease !important;
 }
 
+/* Gentle floating z for sleeping cat companion during long break */
+@keyframes cat-zzz {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translateY(-2.5px);
+  }
+}
+
+.cat-zzz {
+  animation: cat-zzz 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .view-enter {
     animation-name: fade-only;
+  }
+
+  .cat-zzz {
+    animation: none;
+    opacity: 0.7;
   }
 
   .settings-gear-btn:hover svg,

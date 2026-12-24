@@ -11,6 +11,7 @@ import VolumeOffIcon from '@mui/icons-material/VolumeOff'
 import Settings from './Settings'
 import Controls from './Controls'
 import Tasks from './Tasks'
+import { CatCompanion, CatRingEars, CatRoundTracker } from './CatElements'
 import type { Translations } from '../i18n/translations'
 import { resetTimer, skipRound, togglePause, updateConfig } from '../lib/tauri'
 import type { AppConfig, TasksSnapshot, TimerSnapshot, TimerType } from '../types/timer'
@@ -169,25 +170,35 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
     tasks.items.find((item) => !item.completed) ??
     null
 
+  const phaseColor = getTimerColor(snapshot.timerType)
+
   return (
     <div className="view-enter flex flex-col items-center justify-center h-screen w-screen">
-      <div className="w-44 h-44">
-        <CircularProgressbarWithChildren
-          value={snapshot.remainingSeconds}
-          maxValue={Math.max(1, snapshot.totalSeconds)}
-          strokeWidth={8}
-          styles={buildStyles({
-            textSize: '1rem',
-            pathColor: getTimerColor(snapshot.timerType),
-            trailColor: '#262626',
-            textColor: 'white'
-          })}
-        >
-          <div className="font-bold text-3xl tabular-nums">
-            {formatSeconds(snapshot.remainingSeconds)}
-          </div>
-          <div className="text-sm">{t.phases[snapshot.timerType]}</div>
-        </CircularProgressbarWithChildren>
+      <div className="relative w-44 h-44 mt-2">
+        <CatRingEars color={phaseColor} />
+        <div className="relative z-10 w-full h-full">
+          <CircularProgressbarWithChildren
+            value={snapshot.remainingSeconds}
+            maxValue={Math.max(1, snapshot.totalSeconds)}
+            strokeWidth={8}
+            styles={buildStyles({
+              textSize: '1rem',
+              pathColor: phaseColor,
+              trailColor: '#262626',
+              textColor: 'white'
+            })}
+          >
+            <CatCompanion
+              timerType={snapshot.timerType}
+              isPaused={snapshot.isPaused}
+              color={phaseColor}
+            />
+            <div className="font-bold text-3xl tabular-nums leading-tight">
+              {formatSeconds(snapshot.remainingSeconds)}
+            </div>
+            <div className="text-xs opacity-80">{t.phases[snapshot.timerType]}</div>
+          </CircularProgressbarWithChildren>
+        </div>
       </div>
 
       <Controls
@@ -202,9 +213,12 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
         onSkip={handleSkip}
       />
 
-      <div className="opacity-50 text-sm">
-        {t.roundOf(snapshot.currentRound, snapshot.config.rounds)}
-      </div>
+      <CatRoundTracker
+        currentRound={snapshot.currentRound}
+        totalRounds={snapshot.config.rounds}
+        color={phaseColor}
+        title={t.roundOf(snapshot.currentRound, snapshot.config.rounds)}
+      />
 
       <button
         type="button"

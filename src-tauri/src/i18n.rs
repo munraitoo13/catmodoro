@@ -56,12 +56,12 @@ pub fn phase_notification_body(
     completed_task: Option<&str>,
 ) -> String {
     let base = match (locale, is_work, is_short) {
-        (ResolvedLocale::PtBr, true, _) => "A pausa acabou. Hora de focar!",
-        (ResolvedLocale::PtBr, false, true) => "Bom trabalho! Faça uma pausa curta.",
-        (ResolvedLocale::PtBr, false, false) => "Rodada completa! Aproveite uma pausa longa.",
-        (ResolvedLocale::En, true, _) => "Break is over. Time to focus!",
-        (ResolvedLocale::En, false, true) => "Good job! Take a short break.",
-        (ResolvedLocale::En, false, false) => "Round complete! Enjoy a long break.",
+        (ResolvedLocale::PtBr, true, _) => "Soneca encerrada — seu gatinho está pronto para focar!",
+        (ResolvedLocale::PtBr, false, true) => "Bom trabalho! Hora de esticar as patinhas.",
+        (ResolvedLocale::PtBr, false, false) => "Rodada completa! Hora de uma soneca longa.",
+        (ResolvedLocale::En, true, _) => "Nap's over — your cat is ready to focus!",
+        (ResolvedLocale::En, false, true) => "Purr-fect! Time for a short break.",
+        (ResolvedLocale::En, false, false) => "All rounds done! Time for a long catnap.",
     };
 
     if let Some(title) = completed_task {
@@ -76,8 +76,8 @@ pub fn phase_notification_body(
 
 pub fn test_notification_body(locale: ResolvedLocale) -> &'static str {
     match locale {
-        ResolvedLocale::PtBr => "As notificações estão funcionando!",
-        ResolvedLocale::En => "Notifications are working!",
+        ResolvedLocale::PtBr => "Miau! As notificações estão funcionando.",
+        ResolvedLocale::En => "Meow! Notifications are working.",
     }
 }
 

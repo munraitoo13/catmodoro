@@ -18,6 +18,7 @@ export interface Translations {
     longBreak: string
   }
   roundOf: (current: number, total: number) => string
+  todayFocus: (count: number) => string
   titlebar: {
     github: string
     pin: string
@@ -112,6 +113,8 @@ export const translations: Record<ResolvedLocale, Translations> = {
       longBreak: 'Long Break'
     },
     roundOf: (current, total) => `${current} of ${total}`,
+    todayFocus: (count) =>
+      count === 1 ? '1 focus session today' : `${count} focus sessions today`,
     titlebar: {
       github: 'GitHub',
       pin: 'Keep on top',
@@ -184,7 +187,7 @@ export const translations: Record<ResolvedLocale, Translations> = {
       filterPending: 'Pending',
       filterCompleted: 'Completed',
       emptyTitle: 'No tasks yet',
-      emptyHint: 'Tasks auto-complete when focus rounds finish.',
+      emptyHint: 'Your cat is waiting — tasks auto-complete after focus rounds.',
       emptyPending: 'No pending tasks',
       emptyCompleted: 'No completed tasks',
       doneSection: 'Completed',
@@ -204,6 +207,7 @@ export const translations: Record<ResolvedLocale, Translations> = {
       longBreak: 'Pausa longa'
     },
     roundOf: (current, total) => `${current} de ${total}`,
+    todayFocus: (count) => (count === 1 ? '1 foco concluído hoje' : `${count} focos concluídos hoje`),
     titlebar: {
       github: 'GitHub',
       pin: 'Fixar no topo',
@@ -276,7 +280,7 @@ export const translations: Record<ResolvedLocale, Translations> = {
       filterPending: 'Pendentes',
       filterCompleted: 'Concluídas',
       emptyTitle: 'Nenhuma tarefa ainda',
-      emptyHint: 'As tarefas completam sozinhas ao fim do foco.',
+      emptyHint: 'Seu gatinho está esperando — tarefas completam ao fim do foco.',
       emptyPending: 'Nenhuma tarefa pendente',
       emptyCompleted: 'Nenhuma tarefa concluída',
       doneSection: 'Concluídas',

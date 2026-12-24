@@ -1,11 +1,13 @@
 mod audio;
 mod config;
 mod i18n;
+mod stats;
 mod tasks;
 mod timer;
 mod tray;
 
 use config::{config_file_path, load_config, save_config, AppConfig};
+use stats::{DailyStats, StatsStore};
 use std::path::PathBuf;
 use tasks::{TasksSnapshot, TasksStore};
 use tauri::{AppHandle, Manager, State, WindowEvent};
@@ -184,6 +186,16 @@ fn clear_completed_tasks(
 }
 
 #[tauri::command]
+fn get_stats(stats: State<'_, StatsStore>) -> DailyStats {
+    stats.snapshot()
+}
+
+#[tauri::command]
+fn sync_stats_date(app: AppHandle, stats: State<'_, StatsStore>, date: String) -> DailyStats {
+    stats.sync_date(&app, date)
+}
+
+#[tauri::command]
 fn reset_defaults(
     app: AppHandle,
     engine: State<'_, TimerEngine>,
@@ -237,6 +249,9 @@ pub fn run() {
             let tasks_store = TasksStore::load(&handle);
             app.manage(tasks_store);
 
+            let stats_store = StatsStore::load(&handle);
+            app.manage(stats_store);
+
             let engine = TimerEngine::new(initial_config);
             let initial_snapshot = engine.snapshot();
             app.manage(engine.clone());
@@ -282,6 +297,8 @@ pub fn run() {
             update_task_estimate,
             delete_task,
             clear_completed_tasks,
+            get_stats,
+            sync_stats_date,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
