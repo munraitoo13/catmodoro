@@ -174,7 +174,7 @@ function NumberStepper({ label, value, min = 1, accentClass, onChange }: NumberS
     <div className="flex flex-col gap-1.5">
       <span className="text-xs text-neutral-400">{label}</span>
       <div
-        className={`flex items-center justify-between rounded-lg bg-neutral-800/80 border border-white/5 px-1.5 py-1 transition-colors ${accentClass}`}
+        className={`flex items-center justify-between rounded-lg bg-neutral-800/80 border border-white/5 p-1 transition-colors ${accentClass}`}
       >
         <button
           type="button"
