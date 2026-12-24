@@ -12,3 +12,31 @@
     appearance: textfield;
   }
 }
+
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: none;
+  cursor: pointer;
+}
+
+.volume-slider[data-muted='true']::-webkit-slider-thumb {
+  background: #525252;
+}
+
+.volume-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: none;
+  cursor: pointer;
+}
+
+.volume-slider[data-muted='true']::-moz-range-thumb {
+  background: #525252;
+}

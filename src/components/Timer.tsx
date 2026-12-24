@@ -191,13 +191,13 @@ export default function Timer({ snapshot }: TimerProps) {
           max="1"
           step="0.01"
           value={volume}
+          data-muted={volume === 0}
           onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
           aria-label="Volume"
-          className={
-            volume === 0
-              ? 'w-20 cursor-pointer rounded-lg appearance-none bg-neutral-800 accent-neutral-700 h-1.5'
-              : 'w-20 cursor-pointer rounded-lg appearance-none bg-neutral-800 accent-white h-1.5'
-          }
+          style={{
+            background: `linear-gradient(to right, ${volume === 0 ? '#525252' : '#ffffff'} 0%, ${volume === 0 ? '#525252' : '#ffffff'} ${Math.round(volume * 100)}%, #262626 ${Math.round(volume * 100)}%, #262626 100%)`
+          }}
+          className="volume-slider w-20 cursor-pointer rounded-full appearance-none h-1.5 focus:outline-none"
         />
       </div>
     </div>
