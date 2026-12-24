@@ -186,17 +186,12 @@ impl TimerEngine {
     }
 
     pub fn skip_round(&self, app: &AppHandle) -> TimerSnapshot {
-        let (snapshot, new_phase, notify, volume) = {
+        let (snapshot, new_phase, volume) = {
             let mut inner = self.inner.lock().expect("timer lock poisoned");
             let new_phase = inner.advance_phase();
-            (
-                inner.snapshot(),
-                new_phase,
-                inner.config.notifications_enabled,
-                inner.config.volume,
-            )
+            (inner.snapshot(), new_phase, inner.config.volume)
         };
-        emit_phase_change(app, new_phase, notify, volume);
+        emit_phase_change(app, new_phase, false, volume);
         emit_state(app, &snapshot);
         snapshot
     }
