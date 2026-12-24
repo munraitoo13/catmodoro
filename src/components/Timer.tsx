@@ -45,9 +45,22 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
   const [view, setView] = useState<ActiveView>('timer')
   const [resetSeq, setResetSeq] = useState(0)
   const [skipSeq, setSkipSeq] = useState(0)
+  const [isDraggingVolume, setIsDraggingVolume] = useState(false)
   const lastVolumeRef = useRef<number>(0.5)
 
   const volume = snapshot?.config.volume ?? 0.5
+  const volumePercent = Math.round(volume * 100)
+
+  useEffect(() => {
+    if (!isDraggingVolume) return
+    const stopDragging = () => setIsDraggingVolume(false)
+    window.addEventListener('pointerup', stopDragging)
+    window.addEventListener('pointercancel', stopDragging)
+    return () => {
+      window.removeEventListener('pointerup', stopDragging)
+      window.removeEventListener('pointercancel', stopDragging)
+    }
+  }, [isDraggingVolume])
 
   useEffect(() => {
     if (volume > 0) {
@@ -226,20 +239,39 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
           {volume === 0 ? <VolumeOffIcon className="opacity-50" /> : <VolumeUpIcon />}
         </button>
 
-        <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.01"
-          value={volume}
-          data-muted={volume === 0}
-          onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-          aria-label={t.controls.volume}
-          style={{
-            background: `linear-gradient(to right, ${volume === 0 ? '#525252' : '#ffffff'} 0%, ${volume === 0 ? '#525252' : '#ffffff'} ${Math.round(volume * 100)}%, #262626 ${Math.round(volume * 100)}%, #262626 100%)`
-          }}
-          className="volume-slider w-20 cursor-pointer rounded-full appearance-none h-1.5 focus:outline-none"
-        />
+        <div className="relative flex items-center">
+          <div
+            aria-hidden="true"
+            style={{ left: `calc(${volumePercent}% + ${6 - volumePercent * 0.12}px)` }}
+            className="pointer-events-none absolute -top-7 -translate-x-1/2"
+          >
+            <div
+              className={`origin-bottom px-1.5 py-0.5 rounded-md bg-neutral-800 border border-white/10 text-[10px] font-medium tabular-nums text-white shadow-sm transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                isDraggingVolume
+                  ? 'opacity-100 translate-y-0 scale-100'
+                  : 'opacity-0 translate-y-1 scale-95'
+              }`}
+            >
+              {volumePercent}%
+            </div>
+          </div>
+
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value={volume}
+            data-muted={volume === 0}
+            onPointerDown={() => setIsDraggingVolume(true)}
+            onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
+            aria-label={t.controls.volume}
+            style={{
+              background: `linear-gradient(to right, ${volume === 0 ? '#525252' : '#ffffff'} 0%, ${volume === 0 ? '#525252' : '#ffffff'} ${volumePercent}%, #262626 ${volumePercent}%, #262626 100%)`
+            }}
+            className="volume-slider w-20 cursor-pointer rounded-full appearance-none h-1.5 focus:outline-none"
+          />
+        </div>
       </div>
     </div>
   )
