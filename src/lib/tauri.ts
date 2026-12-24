@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { AppConfig, TimerSnapshot, TimerType } from '../types/timer'
+import type { AppConfig, TasksSnapshot, TimerSnapshot, TimerType } from '../types/timer'
 
 export const getState = (): Promise<TimerSnapshot> => invoke<TimerSnapshot>('get_state')
 
@@ -33,8 +33,33 @@ export const testNotification = (): Promise<void> => invoke<void>('test_notifica
 
 export const resetDefaults = (): Promise<TimerSnapshot> => invoke<TimerSnapshot>('reset_defaults')
 
+export const getTasks = (): Promise<TasksSnapshot> => invoke<TasksSnapshot>('get_tasks')
+
+export const addTask = (title: string, estimatedPomodoros: number): Promise<TasksSnapshot> =>
+  invoke<TasksSnapshot>('add_task', { title, estimatedPomodoros })
+
+export const toggleTask = (id: string): Promise<TasksSnapshot> =>
+  invoke<TasksSnapshot>('toggle_task', { id })
+
+export const setActiveTask = (id: string | null): Promise<TasksSnapshot> =>
+  invoke<TasksSnapshot>('set_active_task', { id })
+
+export const updateTaskEstimate = (
+  id: string,
+  estimatedPomodoros: number
+): Promise<TasksSnapshot> => invoke<TasksSnapshot>('update_task_estimate', { id, estimatedPomodoros })
+
+export const deleteTask = (id: string): Promise<TasksSnapshot> =>
+  invoke<TasksSnapshot>('delete_task', { id })
+
+export const clearCompletedTasks = (): Promise<TasksSnapshot> =>
+  invoke<TasksSnapshot>('clear_completed_tasks')
+
 export const onTimerState = (handler: (snapshot: TimerSnapshot) => void): Promise<UnlistenFn> =>
   listen<TimerSnapshot>('timer-state', (event) => handler(event.payload))
 
 export const onTimerPhaseChanged = (handler: (phase: TimerType) => void): Promise<UnlistenFn> =>
   listen<TimerType>('timer-phase-changed', (event) => handler(event.payload))
+
+export const onTasksState = (handler: (snapshot: TasksSnapshot) => void): Promise<UnlistenFn> =>
+  listen<TasksSnapshot>('tasks-state', (event) => handler(event.payload))

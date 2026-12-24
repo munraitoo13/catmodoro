@@ -1,3 +1,6 @@
+export type Language = 'auto' | 'en' | 'pt-BR'
+export type ResolvedLocale = 'en' | 'pt-BR'
+
 export type TimerType = 'work' | 'shortBreak' | 'longBreak'
 
 export interface ShortcutsConfig {
@@ -20,6 +23,7 @@ export interface AppConfig {
   autoStartWork: boolean
   shortcutsEnabled: boolean
   shortcuts: ShortcutsConfig
+  language: Language
 }
 
 export interface TimerSnapshot {
@@ -29,4 +33,17 @@ export interface TimerSnapshot {
   currentRound: number
   isPaused: boolean
   config: AppConfig
+}
+
+export interface TaskItem {
+  id: string
+  title: string
+  estimatedPomodoros: number
+  completedPomodoros: number
+  completed: boolean
+}
+
+export interface TasksSnapshot {
+  items: TaskItem[]
+  activeTaskId: string | null
 }

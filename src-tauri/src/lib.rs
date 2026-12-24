@@ -1,10 +1,13 @@
 mod audio;
 mod config;
+mod i18n;
+mod tasks;
 mod timer;
 mod tray;
 
 use config::{config_file_path, load_config, save_config, AppConfig};
 use std::path::PathBuf;
+use tasks::{TasksSnapshot, TasksStore};
 use tauri::{AppHandle, Manager, State, WindowEvent};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
@@ -110,13 +113,74 @@ fn test_sound(volume: f64) {
 }
 
 #[tauri::command]
-fn test_notification(app: AppHandle) -> Result<(), String> {
+fn test_notification(app: AppHandle, engine: State<'_, TimerEngine>) -> Result<(), String> {
+    let locale = i18n::resolve_locale(engine.snapshot().config.language);
     app.notification()
         .builder()
         .title("Catmodoro")
-        .body("Notifications are working!")
+        .body(i18n::test_notification_body(locale))
         .show()
         .map_err(|e| format!("Failed to send notification: {e}"))
+}
+
+#[tauri::command]
+fn get_tasks(tasks: State<'_, TasksStore>) -> TasksSnapshot {
+    tasks.snapshot()
+}
+
+#[tauri::command]
+fn add_task(
+    app: AppHandle,
+    tasks: State<'_, TasksStore>,
+    title: String,
+    estimated_pomodoros: u32,
+) -> Result<TasksSnapshot, String> {
+    tasks.add_task(&app, title, estimated_pomodoros)
+}
+
+#[tauri::command]
+fn toggle_task(
+    app: AppHandle,
+    tasks: State<'_, TasksStore>,
+    id: String,
+) -> Result<TasksSnapshot, String> {
+    tasks.toggle_task(&app, &id)
+}
+
+#[tauri::command]
+fn set_active_task(
+    app: AppHandle,
+    tasks: State<'_, TasksStore>,
+    id: Option<String>,
+) -> Result<TasksSnapshot, String> {
+    tasks.set_active_task(&app, id)
+}
+
+#[tauri::command]
+fn update_task_estimate(
+    app: AppHandle,
+    tasks: State<'_, TasksStore>,
+    id: String,
+    estimated_pomodoros: u32,
+) -> Result<TasksSnapshot, String> {
+    tasks.update_task_estimate(&app, &id, estimated_pomodoros)
+}
+
+#[tauri::command]
+fn delete_task(
+    app: AppHandle,
+    tasks: State<'_, TasksStore>,
+    id: String,
+) -> Result<TasksSnapshot, String> {
+    tasks.delete_task(&app, &id)
+}
+
+#[tauri::command]
+fn clear_completed_tasks(
+    app: AppHandle,
+    tasks: State<'_, TasksStore>,
+) -> Result<TasksSnapshot, String> {
+    tasks.clear_completed(&app)
 }
 
 #[tauri::command]
@@ -170,6 +234,9 @@ pub fn run() {
                 let _ = window.set_always_on_top(always_on_top);
             }
 
+            let tasks_store = TasksStore::load(&handle);
+            app.manage(tasks_store);
+
             let engine = TimerEngine::new(initial_config);
             let initial_snapshot = engine.snapshot();
             app.manage(engine.clone());
@@ -208,6 +275,13 @@ pub fn run() {
             test_sound,
             test_notification,
             reset_defaults,
+            get_tasks,
+            add_task,
+            toggle_task,
+            set_active_task,
+            update_task_estimate,
+            delete_task,
+            clear_completed_tasks,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

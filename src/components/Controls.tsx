@@ -3,11 +3,13 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import PauseIcon from '@mui/icons-material/Pause'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import SkipNextIcon from '@mui/icons-material/SkipNext'
+import type { Translations } from '../i18n/translations'
 
 interface ControlsProps {
   isPaused: boolean
   resetSeq: number
   skipSeq: number
+  t: Translations
   onTogglePause: () => void
   onReset: () => void
   onSkip: () => void
@@ -24,6 +26,7 @@ export default function Controls({
   isPaused,
   resetSeq,
   skipSeq,
+  t,
   onTogglePause,
   onReset,
   onSkip
@@ -56,8 +59,8 @@ export default function Controls({
       <button
         type="button"
         onClick={onReset}
-        title="Reset (R)"
-        aria-label="Reset timer"
+        title={t.controls.reset}
+        aria-label={t.controls.reset}
         className="pressable hover:cursor-pointer opacity-50 hover:opacity-100 scale-75 flex items-center justify-center"
       >
         <span ref={resetIconRef} className="inline-flex items-center justify-center">
@@ -68,8 +71,8 @@ export default function Controls({
       <button
         type="button"
         onClick={onTogglePause}
-        title={isPaused ? 'Play (Space)' : 'Pause (Space)'}
-        aria-label={isPaused ? 'Start timer' : 'Pause timer'}
+        title={isPaused ? t.controls.play : t.controls.pause}
+        aria-label={isPaused ? t.controls.play : t.controls.pause}
         className="pressable hover:cursor-pointer hover:opacity-75 scale-150 mx-4 relative w-6 h-6 flex items-center justify-center"
       >
         <PlayArrowIcon
@@ -87,8 +90,8 @@ export default function Controls({
       <button
         type="button"
         onClick={onSkip}
-        title="Skip round (S)"
-        aria-label="Skip round"
+        title={t.controls.skip}
+        aria-label={t.controls.skip}
         className="pressable hover:cursor-pointer opacity-50 hover:opacity-100 scale-75 flex items-center justify-center"
       >
         <span ref={skipIconRef} className="inline-flex items-center justify-center">

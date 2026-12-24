@@ -1,8 +1,10 @@
+use crate::i18n::Language;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 pub const CONFIG_FILE_NAME: &str = "settings.json";
+const TASKS_FILE_NAME: &str = "tasks.json";
 const LOCATION_FILE_NAME: &str = "location.json";
 const LEGACY_STORE_KEY: &str = "config";
 
@@ -69,6 +71,8 @@ pub struct AppConfig {
     pub shortcuts_enabled: bool,
     #[serde(default)]
     pub shortcuts: ShortcutsConfig,
+    #[serde(default)]
+    pub language: Language,
 }
 
 impl Default for AppConfig {
@@ -86,6 +90,7 @@ impl Default for AppConfig {
             auto_start_work: false,
             shortcuts_enabled: true,
             shortcuts: ShortcutsConfig::default(),
+            language: Language::Auto,
         }
     }
 }
@@ -137,17 +142,21 @@ fn location_pointer_path(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(default_config_dir(app)?.join(LOCATION_FILE_NAME))
 }
 
-pub fn config_file_path(app: &AppHandle) -> Result<PathBuf, String> {
+pub fn config_dir_path(app: &AppHandle) -> Result<PathBuf, String> {
     let pointer_path = location_pointer_path(app)?;
     if let Ok(raw) = std::fs::read_to_string(&pointer_path) {
         if let Ok(pointer) = serde_json::from_str::<LocationPointer>(&raw) {
             let trimmed = pointer.custom_dir.trim();
             if !trimmed.is_empty() {
-                return Ok(PathBuf::from(trimmed).join(CONFIG_FILE_NAME));
+                return Ok(PathBuf::from(trimmed));
             }
         }
     }
-    Ok(default_config_dir(app)?.join(CONFIG_FILE_NAME))
+    default_config_dir(app)
+}
+
+pub fn config_file_path(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(config_dir_path(app)?.join(CONFIG_FILE_NAME))
 }
 
 pub fn load_config(app: &AppHandle) -> AppConfig {
@@ -210,6 +219,16 @@ pub fn move_config_dir(
     if old_path.exists() {
         std::fs::remove_file(&old_path)
             .map_err(|e| format!("Failed to remove old settings file: {e}"))?;
+    }
+
+    if let Some(old_dir) = old_path.parent() {
+        let old_tasks = old_dir.join(TASKS_FILE_NAME);
+        let new_tasks = new_dir.join(TASKS_FILE_NAME);
+        if old_tasks.exists() && old_tasks != new_tasks {
+            std::fs::copy(&old_tasks, &new_tasks)
+                .map_err(|e| format!("Failed to copy tasks to new folder: {e}"))?;
+            let _ = std::fs::remove_file(&old_tasks);
+        }
     }
 
     let pointer_path = location_pointer_path(app)?;

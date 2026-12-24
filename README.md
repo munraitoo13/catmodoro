@@ -56,8 +56,8 @@ yarn work
 
 - [x] Add kitten sounds on timer changes
 - [x] Add persistent localStorage support
-- [ ] Add multi-language support
-- [ ] Add an auto-complete to-do list
+- [x] Add multi-language support
+- [x] Add an auto-complete to-do list
 
 <div align="center">
   <h2>Contributing</h2>

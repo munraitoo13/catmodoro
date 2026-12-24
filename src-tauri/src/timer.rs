@@ -1,10 +1,12 @@
 use crate::audio;
 use crate::config::AppConfig;
+use crate::i18n::{self, resolve_locale, Language};
+use crate::tasks::TasksStore;
 use crate::tray;
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,24 +15,6 @@ pub enum TimerType {
     Work,
     ShortBreak,
     LongBreak,
-}
-
-impl TimerType {
-    pub fn label(self) -> &'static str {
-        match self {
-            TimerType::Work => "Focus",
-            TimerType::ShortBreak => "Short Break",
-            TimerType::LongBreak => "Long Break",
-        }
-    }
-
-    pub fn notification_body(self) -> &'static str {
-        match self {
-            TimerType::Work => "Break is over. Time to focus!",
-            TimerType::ShortBreak => "Good job! Take a short break.",
-            TimerType::LongBreak => "Round complete! Enjoy a long break.",
-        }
-    }
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -186,12 +170,17 @@ impl TimerEngine {
     }
 
     pub fn skip_round(&self, app: &AppHandle) -> TimerSnapshot {
-        let (snapshot, new_phase, volume) = {
+        let (snapshot, new_phase, volume, language) = {
             let mut inner = self.inner.lock().expect("timer lock poisoned");
             let new_phase = inner.advance_phase();
-            (inner.snapshot(), new_phase, inner.config.volume)
+            (
+                inner.snapshot(),
+                new_phase,
+                inner.config.volume,
+                inner.config.language,
+            )
         };
-        emit_phase_change(app, new_phase, false, volume);
+        emit_phase_change(app, new_phase, false, volume, language, None);
         emit_state(app, &snapshot);
         snapshot
     }
@@ -219,7 +208,7 @@ impl TimerEngine {
             let mut interval = tokio::time::interval(Duration::from_millis(250));
             loop {
                 interval.tick().await;
-                let (maybe_snapshot, maybe_phase, notify, volume) = {
+                let (maybe_snapshot, maybe_phase, finished_phase, notify, volume, language) = {
                     let mut guard = inner.lock().expect("timer lock poisoned");
                     if guard.is_paused {
                         continue;
@@ -235,20 +224,44 @@ impl TimerEngine {
                     guard.remaining_seconds = guard.remaining_seconds.saturating_sub(decrement);
 
                     if guard.remaining_seconds == 0 {
+                        let prev_phase = guard.timer_type;
                         let new_phase = guard.advance_phase();
                         (
                             Some(guard.snapshot()),
                             Some(new_phase),
+                            Some(prev_phase),
                             guard.config.notifications_enabled,
                             guard.config.volume,
+                            guard.config.language,
                         )
                     } else {
-                        (Some(guard.snapshot()), None, false, 0.0)
+                        (
+                            Some(guard.snapshot()),
+                            None,
+                            None,
+                            false,
+                            0.0,
+                            guard.config.language,
+                        )
                     }
                 };
 
+                let completed_task = if finished_phase == Some(TimerType::Work) {
+                    app.try_state::<TasksStore>()
+                        .and_then(|tasks| tasks.record_focus_completion(&app))
+                } else {
+                    None
+                };
+
                 if let Some(phase) = maybe_phase {
-                    emit_phase_change(&app, phase, notify, volume);
+                    emit_phase_change(
+                        &app,
+                        phase,
+                        notify,
+                        volume,
+                        language,
+                        completed_task.as_deref(),
+                    );
                 }
                 if let Some(snapshot) = maybe_snapshot {
                     emit_state(&app, &snapshot);
@@ -269,15 +282,34 @@ fn emit_state(app: &AppHandle, snapshot: &TimerSnapshot) {
     tray::update_tray(app, snapshot);
 }
 
-fn emit_phase_change(app: &AppHandle, phase: TimerType, send_notification: bool, volume: f64) {
+fn emit_phase_change(
+    app: &AppHandle,
+    phase: TimerType,
+    send_notification: bool,
+    volume: f64,
+    language: Language,
+    completed_task: Option<&str>,
+) {
     let _ = app.emit("timer-phase-changed", phase);
     audio::play_phase_sound(phase, volume);
     if send_notification {
+        let locale = resolve_locale(language);
+        let title_label = i18n::phase_label(
+            locale,
+            phase == TimerType::Work,
+            phase == TimerType::ShortBreak,
+        );
+        let body = i18n::phase_notification_body(
+            locale,
+            phase == TimerType::Work,
+            phase == TimerType::ShortBreak,
+            completed_task,
+        );
         let _ = app
             .notification()
             .builder()
-            .title(format!("Catmodoro — {}", phase.label()))
-            .body(phase.notification_body())
+            .title(format!("Catmodoro — {title_label}"))
+            .body(body)
             .show();
     }
 }

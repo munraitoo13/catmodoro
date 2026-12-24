@@ -3,17 +3,24 @@ import { useEffect, useRef, useState } from 'react'
 import { CircularProgressbarWithChildren, buildStyles } from 'react-circular-progressbar'
 import 'react-circular-progressbar/dist/styles.css'
 
+import AddIcon from '@mui/icons-material/Add'
 import SettingsIcon from '@mui/icons-material/Settings'
 import VolumeUpIcon from '@mui/icons-material/VolumeUp'
 import VolumeOffIcon from '@mui/icons-material/VolumeOff'
 
 import Settings from './Settings'
 import Controls from './Controls'
+import Tasks from './Tasks'
+import type { Translations } from '../i18n/translations'
 import { resetTimer, skipRound, togglePause, updateConfig } from '../lib/tauri'
-import type { AppConfig, TimerSnapshot, TimerType } from '../types/timer'
+import type { AppConfig, TasksSnapshot, TimerSnapshot, TimerType } from '../types/timer'
+
+type ActiveView = 'timer' | 'settings' | 'tasks'
 
 interface TimerProps {
   snapshot: TimerSnapshot | null
+  tasks: TasksSnapshot
+  t: Translations
 }
 
 function formatSeconds(totalSeconds: number): string {
@@ -34,19 +41,8 @@ function getTimerColor(timerType: TimerType): string {
   }
 }
 
-function getTimerDescription(timerType: TimerType): string {
-  switch (timerType) {
-    case 'work':
-      return 'Focus'
-    case 'shortBreak':
-      return 'Short Break'
-    case 'longBreak':
-      return 'Long Break'
-  }
-}
-
-export default function Timer({ snapshot }: TimerProps) {
-  const [isSettings, setIsSettings] = useState(false)
+export default function Timer({ snapshot, tasks, t }: TimerProps) {
+  const [view, setView] = useState<ActiveView>('timer')
   const [resetSeq, setResetSeq] = useState(0)
   const [skipSeq, setSkipSeq] = useState(0)
   const lastVolumeRef = useRef<number>(0.5)
@@ -71,7 +67,7 @@ export default function Timer({ snapshot }: TimerProps) {
 
   const handleSaveConfig = async (nextConfig: AppConfig) => {
     await updateConfig(nextConfig)
-    setIsSettings(false)
+    setView('timer')
   }
 
   const handleVolumeChange = (nextVolume: number) => {
@@ -87,7 +83,7 @@ export default function Timer({ snapshot }: TimerProps) {
   }
 
   useEffect(() => {
-    if (isSettings || !snapshot || !snapshot.config.shortcutsEnabled) return
+    if (view !== 'timer' || !snapshot || !snapshot.config.shortcutsEnabled) return
 
     const { shortcuts } = snapshot.config
 
@@ -120,25 +116,35 @@ export default function Timer({ snapshot }: TimerProps) {
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isSettings, snapshot])
+  }, [view, snapshot])
 
   if (!snapshot) {
     return (
       <div className="flex flex-col items-center justify-center h-screen text-sm opacity-60">
-        Loading...
+        {t.loading}
       </div>
     )
   }
 
-  if (isSettings) {
+  if (view === 'settings') {
     return (
       <Settings
         config={snapshot.config}
+        t={t}
         onSave={handleSaveConfig}
-        onClose={() => setIsSettings(false)}
+        onClose={() => setView('timer')}
       />
     )
   }
+
+  if (view === 'tasks') {
+    return <Tasks tasks={tasks} t={t} onClose={() => setView('timer')} />
+  }
+
+  const activeTask =
+    tasks.items.find((item) => item.id === tasks.activeTaskId && !item.completed) ??
+    tasks.items.find((item) => !item.completed) ??
+    null
 
   return (
     <div className="view-enter flex flex-col items-center justify-center h-screen w-screen">
@@ -157,7 +163,7 @@ export default function Timer({ snapshot }: TimerProps) {
           <div className="font-bold text-3xl tabular-nums">
             {formatSeconds(snapshot.remainingSeconds)}
           </div>
-          <div className="text-sm">{getTimerDescription(snapshot.timerType)}</div>
+          <div className="text-sm">{t.phases[snapshot.timerType]}</div>
         </CircularProgressbarWithChildren>
       </div>
 
@@ -165,6 +171,7 @@ export default function Timer({ snapshot }: TimerProps) {
         isPaused={snapshot.isPaused}
         resetSeq={resetSeq}
         skipSeq={skipSeq}
+        t={t}
         onTogglePause={() => {
           togglePause().catch(console.error)
         }}
@@ -173,14 +180,36 @@ export default function Timer({ snapshot }: TimerProps) {
       />
 
       <div className="opacity-50 text-sm">
-        {snapshot.currentRound} of {snapshot.config.rounds}
+        {t.roundOf(snapshot.currentRound, snapshot.config.rounds)}
       </div>
 
       <button
         type="button"
-        onClick={() => setIsSettings(true)}
-        title="Settings"
-        aria-label="Open settings"
+        onClick={() => setView('tasks')}
+        title={t.tasks.title}
+        className="pressable mt-3.5 max-w-[220px] h-7 px-3 rounded-full bg-neutral-800/70 hover:bg-neutral-800 border border-white/5 flex items-center gap-2 cursor-pointer"
+      >
+        {activeTask ? (
+          <>
+            <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
+            <span className="text-[11px] text-neutral-200 truncate">{activeTask.title}</span>
+            <span className="text-[10px] tabular-nums text-neutral-400 shrink-0">
+              {activeTask.completedPomodoros}/{activeTask.estimatedPomodoros}
+            </span>
+          </>
+        ) : (
+          <>
+            <AddIcon className="!w-3.5 !h-3.5 text-neutral-400" />
+            <span className="text-[11px] text-neutral-400">{t.tasks.addTask}</span>
+          </>
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setView('settings')}
+        title={t.controls.settings}
+        aria-label={t.controls.settings}
         className="settings-gear-btn pressable hover:cursor-pointer hover:opacity-75 m-5 fixed bottom-0 right-0 flex items-center justify-center"
       >
         <SettingsIcon />
@@ -190,8 +219,8 @@ export default function Timer({ snapshot }: TimerProps) {
         <button
           type="button"
           onClick={handleMuteToggle}
-          title="Mute / Unmute (M)"
-          aria-label={volume === 0 ? 'Unmute' : 'Mute'}
+          title={volume === 0 ? t.controls.unmute : t.controls.mute}
+          aria-label={volume === 0 ? t.controls.unmute : t.controls.mute}
           className="pressable flex items-center cursor-pointer hover:opacity-75"
         >
           {volume === 0 ? <VolumeOffIcon className="opacity-50" /> : <VolumeUpIcon />}
@@ -205,7 +234,7 @@ export default function Timer({ snapshot }: TimerProps) {
           value={volume}
           data-muted={volume === 0}
           onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-          aria-label="Volume"
+          aria-label={t.controls.volume}
           style={{
             background: `linear-gradient(to right, ${volume === 0 ? '#525252' : '#ffffff'} 0%, ${volume === 0 ? '#525252' : '#ffffff'} ${Math.round(volume * 100)}%, #262626 ${Math.round(volume * 100)}%, #262626 100%)`
           }}

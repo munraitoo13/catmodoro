@@ -7,6 +7,7 @@ import {
   isEnabled as isAutostartEnabled
 } from '@tauri-apps/plugin-autostart'
 import { open } from '@tauri-apps/plugin-dialog'
+import type { Translations } from '../i18n/translations'
 import {
   getConfigPath,
   moveConfigDir,
@@ -15,17 +16,10 @@ import {
   testNotification,
   testSound
 } from '../lib/tauri'
-import type { AppConfig, ShortcutsConfig } from '../types/timer'
+import type { AppConfig, Language, ShortcutsConfig } from '../types/timer'
 
 type SettingsTab = 'general' | 'advanced'
 type ShortcutAction = keyof ShortcutsConfig
-
-const SHORTCUT_LABELS: { key: ShortcutAction; label: string }[] = [
-  { key: 'togglePause', label: 'Play / Pause' },
-  { key: 'reset', label: 'Reset' },
-  { key: 'skip', label: 'Skip round' },
-  { key: 'mute', label: 'Mute / Unmute' }
-]
 
 const MODIFIER_CODES = new Set([
   'ShiftLeft',
@@ -38,8 +32,8 @@ const MODIFIER_CODES = new Set([
   'MetaRight'
 ])
 
-function formatKeyCode(code: string): string {
-  if (code === 'Space') return 'Space'
+function formatKeyCode(code: string, spaceLabel: string): string {
+  if (code === 'Space') return spaceLabel
   if (code.startsWith('Key')) return code.slice(3)
   if (code.startsWith('Digit')) return code.slice(5)
   if (code.startsWith('Arrow')) return code.slice(5)
@@ -48,11 +42,12 @@ function formatKeyCode(code: string): string {
 
 interface SettingsProps {
   config: AppConfig
+  t: Translations
   onSave: (config: AppConfig) => Promise<void>
   onClose: () => void
 }
 
-export default function Settings({ config, onSave, onClose }: SettingsProps) {
+export default function Settings({ config, t, onSave, onClose }: SettingsProps) {
   const [tab, setTab] = useState<SettingsTab>('general')
   const [draft, setDraft] = useState<AppConfig>(config)
   const [autostart, setAutostart] = useState(false)
@@ -62,6 +57,13 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
   const [copied, setCopied] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
+
+  const shortcutLabels: { key: ShortcutAction; label: string }[] = [
+    { key: 'togglePause', label: t.settings.shortcutPlayPause },
+    { key: 'reset', label: t.settings.shortcutReset },
+    { key: 'skip', label: t.settings.shortcutSkip },
+    { key: 'mute', label: t.settings.shortcutMute }
+  ]
 
   useEffect(() => {
     setDraft(config)
@@ -148,7 +150,7 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
-      showStatus('Failed to copy path')
+      showStatus(t.settings.statusCopyFailed)
     }
   }
 
@@ -158,11 +160,11 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
       if (typeof selected === 'string' && selected.length > 0) {
         const nextPath = await moveConfigDir(selected)
         setConfigPath(nextPath)
-        showStatus('Config moved')
+        showStatus(t.settings.statusConfigMoved)
       }
     } catch (err) {
       console.error('Failed to move config folder:', err)
-      showStatus('Failed to move config')
+      showStatus(t.settings.statusConfigMoveFailed)
     }
   }
 
@@ -176,17 +178,23 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
       const next = await resetDefaults()
       setDraft(next.config)
       setConfirmReset(false)
-      showStatus('Defaults restored')
+      showStatus(t.settings.statusDefaultsRestored)
     } catch (err) {
       console.error('Failed to reset defaults:', err)
-      showStatus('Reset failed')
+      showStatus(t.settings.statusResetFailed)
     }
   }
+
+  const languageOptions: { value: Language; label: string }[] = [
+    { value: 'auto', label: t.settings.langAuto },
+    { value: 'en', label: 'EN' },
+    { value: 'pt-BR', label: 'PT' }
+  ]
 
   return (
     <div className="view-enter flex flex-col items-center w-screen h-screen pt-10 pb-16 px-5 overflow-y-auto">
       <div className="w-full max-w-[280px] flex flex-col items-center mb-4">
-        <h2 className="text-base font-medium tracking-tight mb-3 text-white">Settings</h2>
+        <h2 className="text-base font-medium tracking-tight mb-3 text-white">{t.settings.title}</h2>
 
         <div className="relative grid grid-cols-2 w-full bg-neutral-800/70 p-0.5 rounded-lg border border-white/5">
           <span
@@ -196,10 +204,10 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
             }`}
           />
           <TabButton active={tab === 'general'} onClick={() => setTab('general')}>
-            General
+            {t.settings.generalTab}
           </TabButton>
           <TabButton active={tab === 'advanced'} onClick={() => setTab('advanced')}>
-            Advanced
+            {t.settings.advancedTab}
           </TabButton>
         </div>
       </div>
@@ -208,59 +216,79 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
         <div className="w-full max-w-[280px] flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3">
             <NumberStepper
-              label="Work (min)"
+              label={t.settings.workMin}
               value={draft.work}
               accentClass="focus-within:border-red-400/60"
               onChange={(work) => setDraft({ ...draft, work })}
             />
             <NumberStepper
-              label="Short break (min)"
+              label={t.settings.shortBreakMin}
               value={draft.shortBreak}
               accentClass="focus-within:border-green-400/60"
               onChange={(shortBreak) => setDraft({ ...draft, shortBreak })}
             />
             <NumberStepper
-              label="Long break (min)"
+              label={t.settings.longBreakMin}
               value={draft.longBreak}
               accentClass="focus-within:border-blue-400/60"
               onChange={(longBreak) => setDraft({ ...draft, longBreak })}
             />
             <NumberStepper
-              label="Rounds"
+              label={t.settings.rounds}
               value={draft.rounds}
               accentClass="focus-within:border-white/30"
               onChange={(rounds) => setDraft({ ...draft, rounds })}
             />
           </div>
 
+          <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-neutral-800/70">
+            <span className="text-xs text-neutral-200">{t.settings.language}</span>
+            <div className="flex items-center gap-0.5 bg-neutral-900/70 p-0.5 rounded-md border border-white/5">
+              {languageOptions.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setDraft({ ...draft, language: opt.value })}
+                  className={`pressable h-6 px-2 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                    draft.language === opt.value
+                      ? 'bg-neutral-700 text-white'
+                      : 'text-neutral-400 hover:text-neutral-200'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="flex flex-col gap-1.5">
             <ToggleRow
-              label="Notifications"
+              label={t.settings.notifications}
               checked={draft.notificationsEnabled}
               onChange={(checked) => setDraft({ ...draft, notificationsEnabled: checked })}
             />
             <ToggleRow
-              label="Close to tray"
+              label={t.settings.closeToTray}
               checked={draft.minimizeToTray}
               onChange={(checked) => setDraft({ ...draft, minimizeToTray: checked })}
             />
             <ToggleRow
-              label="Always on top"
+              label={t.settings.alwaysOnTop}
               checked={draft.alwaysOnTop}
               onChange={(checked) => setDraft({ ...draft, alwaysOnTop: checked })}
             />
             <ToggleRow
-              label="Start on login"
+              label={t.settings.startOnLogin}
               checked={autostart}
               onChange={handleAutostartToggle}
             />
             <ToggleRow
-              label="Auto-start breaks"
+              label={t.settings.autoStartBreaks}
               checked={draft.autoStartBreaks}
               onChange={(checked) => setDraft({ ...draft, autoStartBreaks: checked })}
             />
             <ToggleRow
-              label="Auto-start focus"
+              label={t.settings.autoStartWork}
               checked={draft.autoStartWork}
               onChange={(checked) => setDraft({ ...draft, autoStartWork: checked })}
             />
@@ -269,15 +297,15 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
       ) : (
         <div className="w-full max-w-[280px] flex flex-col gap-4 pb-2">
           <section className="flex flex-col gap-1.5">
-            <SectionTitle>Shortcuts</SectionTitle>
+            <SectionTitle>{t.settings.shortcutsSection}</SectionTitle>
             <ToggleRow
-              label="Keyboard shortcuts"
+              label={t.settings.shortcutsToggle}
               checked={draft.shortcutsEnabled}
               onChange={(checked) => setDraft({ ...draft, shortcutsEnabled: checked })}
             />
             {draft.shortcutsEnabled && (
               <div className="flex flex-col gap-1.5 mt-0.5">
-                {SHORTCUT_LABELS.map(({ key, label }) => {
+                {shortcutLabels.map(({ key, label }) => {
                   const isRecording = recordingAction === key
                   return (
                     <div
@@ -294,7 +322,9 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
                             : 'bg-neutral-900/80 border-white/10 text-neutral-200 hover:bg-neutral-700/80'
                         }`}
                       >
-                        {isRecording ? 'Press key...' : formatKeyCode(draft.shortcuts[key])}
+                        {isRecording
+                          ? t.settings.pressKey
+                          : formatKeyCode(draft.shortcuts[key], t.settings.spaceKey)}
                       </button>
                     </div>
                   )
@@ -304,45 +334,47 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
           </section>
 
           <section className="flex flex-col gap-1.5">
-            <SectionTitle>Diagnostics</SectionTitle>
+            <SectionTitle>{t.settings.diagnosticsSection}</SectionTitle>
             <div className="grid grid-cols-2 gap-2">
               <ActionButton
                 onClick={() => {
                   testSound(draft.volume > 0 ? draft.volume : 0.5).catch(console.error)
                 }}
               >
-                Test sound
+                {t.settings.testSound}
               </ActionButton>
               <ActionButton
                 onClick={() => {
                   testNotification()
-                    .then(() => showStatus('Notification sent'))
-                    .catch(() => showStatus('Notification failed'))
+                    .then(() => showStatus(t.settings.statusNotificationSent))
+                    .catch(() => showStatus(t.settings.statusNotificationFailed))
                 }}
               >
-                Test notification
+                {t.settings.testNotification}
               </ActionButton>
             </div>
           </section>
 
           <section className="flex flex-col gap-1.5">
-            <SectionTitle>Config file</SectionTitle>
+            <SectionTitle>{t.settings.configFileSection}</SectionTitle>
             <div
               className="rounded-lg bg-neutral-800/60 border border-white/5 px-2.5 py-2 text-[10px] text-neutral-400 break-all select-text leading-relaxed"
               title={configPath}
             >
-              {configPath || 'Loading...'}
+              {configPath || t.loading}
             </div>
             <div className="grid grid-cols-3 gap-1.5">
               <ActionButton
                 onClick={() => {
-                  openConfigFolder().catch(() => showStatus('Failed to open'))
+                  openConfigFolder().catch(() => showStatus(t.settings.statusOpenFailed))
                 }}
               >
-                Open
+                {t.settings.open}
               </ActionButton>
-              <ActionButton onClick={handleCopyPath}>{copied ? 'Copied' : 'Copy'}</ActionButton>
-              <ActionButton onClick={handleChangeFolder}>Move</ActionButton>
+              <ActionButton onClick={handleCopyPath}>
+                {copied ? t.settings.copied : t.settings.copy}
+              </ActionButton>
+              <ActionButton onClick={handleChangeFolder}>{t.settings.move}</ActionButton>
             </div>
           </section>
 
@@ -350,13 +382,13 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
             <button
               type="button"
               onClick={handleResetDefaults}
-              className={`w-full h-8 rounded-lg text-xs font-medium transition-colors cursor-pointer border ${
+              className={`pressable w-full h-8 rounded-lg text-xs font-medium cursor-pointer border ${
                 confirmReset
                   ? 'bg-red-500/20 border-red-400/50 text-red-300 hover:bg-red-500/30'
                   : 'bg-neutral-800/60 border-white/5 text-neutral-300 hover:bg-neutral-800 hover:text-white'
               }`}
             >
-              {confirmReset ? 'Confirm reset?' : 'Reset to defaults'}
+              {confirmReset ? t.settings.confirmReset : t.settings.resetDefaults}
             </button>
           </section>
 
@@ -372,7 +404,7 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
           onClick={onClose}
           className="pressable h-8 min-w-[96px] px-4 rounded-lg text-xs font-medium flex items-center justify-center cursor-pointer bg-neutral-800/70 text-neutral-300 hover:bg-neutral-800 hover:text-white"
         >
-          Cancel
+          {t.settings.cancel}
         </button>
 
         <button
@@ -381,7 +413,7 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
           disabled={saving}
           className="pressable h-8 min-w-[96px] px-4 rounded-lg text-xs font-medium flex items-center justify-center cursor-pointer bg-white text-neutral-900 hover:bg-neutral-200 disabled:opacity-40"
         >
-          Save
+          {t.settings.save}
         </button>
       </div>
     </div>
