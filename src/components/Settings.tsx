@@ -200,7 +200,7 @@ export default function Settings({ config, t, onSave, onClose }: SettingsProps) 
           <div className="relative grid grid-cols-2 w-full bg-neutral-800/70 p-0.5 rounded-lg border border-white/5">
             <span
               aria-hidden="true"
-              className={`absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-neutral-700/90 transition-[transform] duration-[200ms] ease-[cubic-bezier(0.77,0,0.175,1)] ${
+              className={`absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-neutral-700/90 transition-transform duration-[200ms] ease-[cubic-bezier(0.77,0,0.175,1)] ${
                 tab === 'advanced' ? 'translate-x-full' : 'translate-x-0'
               }`}
             />
@@ -562,7 +562,7 @@ function ToggleRow({ label, checked, onChange }: ToggleRowProps) {
         }`}
       >
         <span
-          className={`w-3 h-3 rounded-full bg-white block transition-[transform] duration-[180ms] ease-[cubic-bezier(0.77,0,0.175,1)] ${
+          className={`w-3 h-3 rounded-full bg-white block transition-transform duration-[180ms] ease-[cubic-bezier(0.77,0,0.175,1)] ${
             checked ? 'translate-x-4' : 'translate-x-0'
           }`}
         />

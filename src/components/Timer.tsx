@@ -256,7 +256,7 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
         </button>
 
         <div
-          className={`relative pl-2.5 cursor-pointer flex items-center origin-left transition-[opacity,transform] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
+          className={`relative pl-2.5 cursor-pointer flex items-center origin-left transition-[opacity,transform,translate,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
             isVolumeOpen
               ? 'opacity-100 translate-x-0 scale-100 pointer-events-auto'
               : 'opacity-0 -translate-x-2 scale-95 pointer-events-none'
@@ -269,7 +269,7 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
               className="pointer-events-none absolute -top-7 -translate-x-1/2"
             >
               <div
-                className={`origin-bottom px-1.5 py-0.5 rounded-md bg-neutral-800 border border-white/10 text-[10px] font-medium tabular-nums text-white shadow-sm transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                className={`origin-bottom px-1.5 py-0.5 rounded-md bg-neutral-800 border border-white/10 text-[10px] font-medium tabular-nums text-white shadow-sm transition-[opacity,transform,translate,scale] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
                   isDraggingVolume
                     ? 'opacity-100 translate-y-0 scale-100'
                     : 'opacity-0 translate-y-1 scale-95'

@@ -76,12 +76,12 @@ export default function Controls({
         className="pressable hover:cursor-pointer hover:opacity-75 scale-150 mx-4 relative w-6 h-6 flex items-center justify-center"
       >
         <PlayArrowIcon
-          className={`!absolute transition-[opacity,transform] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
+          className={`!absolute transition-[opacity,transform,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
             isPaused ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
           }`}
         />
         <PauseIcon
-          className={`!absolute transition-[opacity,transform] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
+          className={`!absolute transition-[opacity,transform,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
             !isPaused ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
           }`}
         />
