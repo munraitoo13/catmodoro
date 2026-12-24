@@ -184,11 +184,17 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
   }
 
   return (
-    <div className="flex flex-col items-center w-screen h-screen pt-10 pb-16 px-5 overflow-y-auto">
+    <div className="view-enter flex flex-col items-center w-screen h-screen pt-10 pb-16 px-5 overflow-y-auto">
       <div className="w-full max-w-[280px] flex flex-col items-center mb-4">
         <h2 className="text-base font-medium tracking-tight mb-3 text-white">Settings</h2>
 
-        <div className="grid grid-cols-2 w-full bg-neutral-800/70 p-0.5 rounded-lg border border-white/5">
+        <div className="relative grid grid-cols-2 w-full bg-neutral-800/70 p-0.5 rounded-lg border border-white/5">
+          <span
+            aria-hidden="true"
+            className={`absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-neutral-700/90 transition-[transform] duration-[200ms] ease-[cubic-bezier(0.77,0,0.175,1)] ${
+              tab === 'advanced' ? 'translate-x-full' : 'translate-x-0'
+            }`}
+          />
           <TabButton active={tab === 'general'} onClick={() => setTab('general')}>
             General
           </TabButton>
@@ -364,7 +370,7 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
         <button
           type="button"
           onClick={onClose}
-          className="h-8 min-w-[96px] px-4 rounded-lg text-xs font-medium flex items-center justify-center transition-colors cursor-pointer bg-neutral-800/70 text-neutral-300 hover:bg-neutral-800 hover:text-white"
+          className="pressable h-8 min-w-[96px] px-4 rounded-lg text-xs font-medium flex items-center justify-center cursor-pointer bg-neutral-800/70 text-neutral-300 hover:bg-neutral-800 hover:text-white"
         >
           Cancel
         </button>
@@ -373,7 +379,7 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="h-8 min-w-[96px] px-4 rounded-lg text-xs font-medium flex items-center justify-center transition-colors cursor-pointer bg-white text-neutral-900 hover:bg-neutral-200 disabled:opacity-40"
+          className="pressable h-8 min-w-[96px] px-4 rounded-lg text-xs font-medium flex items-center justify-center cursor-pointer bg-white text-neutral-900 hover:bg-neutral-200 disabled:opacity-40"
         >
           Save
         </button>
@@ -399,8 +405,8 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`h-7 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-        active ? 'bg-neutral-700/90 text-white' : 'text-neutral-400 hover:text-neutral-200'
+      className={`relative z-10 h-7 rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer ${
+        active ? 'text-white' : 'text-neutral-400 hover:text-neutral-200'
       }`}
     >
       {children}
@@ -413,7 +419,7 @@ function ActionButton({ onClick, children }: { onClick: () => void; children: st
     <button
       type="button"
       onClick={onClick}
-      className="h-7 px-2 rounded-lg text-[11px] font-medium bg-neutral-800/70 border border-white/5 text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors cursor-pointer"
+      className="pressable h-7 px-2 rounded-lg text-[11px] font-medium bg-neutral-800/70 border border-white/5 text-neutral-300 hover:bg-neutral-800 hover:text-white cursor-pointer"
     >
       {children}
     </button>
@@ -453,7 +459,7 @@ function NumberStepper({ label, value, min = 1, accentClass, onChange }: NumberS
           onClick={() => onChange(Math.max(min, value - 1))}
           disabled={value <= min}
           aria-label={`Decrease ${label}`}
-          className="w-6 h-6 shrink-0 flex items-center justify-center rounded-md text-neutral-400 hover:text-white hover:bg-white/10 disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 transition-colors cursor-pointer text-[14px]"
+          className="pressable w-6 h-6 shrink-0 flex items-center justify-center rounded-md text-neutral-400 hover:text-white hover:bg-white/10 disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 cursor-pointer text-[14px]"
         >
           <RemoveIcon fontSize="inherit" />
         </button>
@@ -490,7 +496,7 @@ function NumberStepper({ label, value, min = 1, accentClass, onChange }: NumberS
           type="button"
           onClick={() => onChange(value + 1)}
           aria-label={`Increase ${label}`}
-          className="w-6 h-6 shrink-0 flex items-center justify-center rounded-md text-neutral-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer text-[14px]"
+          className="pressable w-6 h-6 shrink-0 flex items-center justify-center rounded-md text-neutral-400 hover:text-white hover:bg-white/10 cursor-pointer text-[14px]"
         >
           <AddIcon fontSize="inherit" />
         </button>
@@ -510,15 +516,19 @@ function ToggleRow({ label, checked, onChange }: ToggleRowProps) {
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className="flex items-center justify-between w-full px-3 py-2 rounded-lg bg-neutral-800/70 hover:bg-neutral-800 transition-colors cursor-pointer"
+      className="flex items-center justify-between w-full px-3 py-2 rounded-lg bg-neutral-800/70 hover:bg-neutral-800 transition-colors duration-150 cursor-pointer"
     >
       <span className="text-xs text-neutral-200">{label}</span>
       <span
-        className={`w-8 h-4 rounded-full p-0.5 transition-colors flex items-center ${
-          checked ? 'bg-red-400 justify-end' : 'bg-neutral-600 justify-start'
+        className={`relative w-8 h-4 rounded-full p-0.5 transition-[background-color] duration-[180ms] ease-out flex items-center ${
+          checked ? 'bg-red-400' : 'bg-neutral-600'
         }`}
       >
-        <span className="w-3 h-3 rounded-full bg-white block" />
+        <span
+          className={`w-3 h-3 rounded-full bg-white block transition-[transform] duration-[180ms] ease-[cubic-bezier(0.77,0,0.175,1)] ${
+            checked ? 'translate-x-4' : 'translate-x-0'
+          }`}
+        />
       </span>
     </button>
   )

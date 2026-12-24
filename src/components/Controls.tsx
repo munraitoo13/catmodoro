@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import PauseIcon from '@mui/icons-material/Pause'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
@@ -5,12 +6,51 @@ import SkipNextIcon from '@mui/icons-material/SkipNext'
 
 interface ControlsProps {
   isPaused: boolean
+  resetSeq: number
+  skipSeq: number
   onTogglePause: () => void
   onReset: () => void
   onSkip: () => void
 }
 
-export default function Controls({ isPaused, onTogglePause, onReset, onSkip }: ControlsProps) {
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
+export default function Controls({
+  isPaused,
+  resetSeq,
+  skipSeq,
+  onTogglePause,
+  onReset,
+  onSkip
+}: ControlsProps) {
+  const resetIconRef = useRef<HTMLSpanElement | null>(null)
+  const skipIconRef = useRef<HTMLSpanElement | null>(null)
+
+  useEffect(() => {
+    if (resetSeq === 0 || prefersReducedMotion()) return
+    resetIconRef.current?.animate(
+      [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-360deg)' }],
+      { duration: 360, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
+    )
+  }, [resetSeq])
+
+  useEffect(() => {
+    if (skipSeq === 0 || prefersReducedMotion()) return
+    skipIconRef.current?.animate(
+      [
+        { transform: 'translateX(0) scale(1)' },
+        { transform: 'translateX(3px) scale(1.12)', offset: 0.45 },
+        { transform: 'translateX(0) scale(1)' }
+      ],
+      { duration: 200, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }
+    )
+  }, [skipSeq])
+
   return (
     <div className="my-4 flex items-center">
       <button
@@ -18,9 +58,11 @@ export default function Controls({ isPaused, onTogglePause, onReset, onSkip }: C
         onClick={onReset}
         title="Reset (R)"
         aria-label="Reset timer"
-        className="hover:cursor-pointer opacity-50 hover:opacity-100 scale-75 transition-opacity"
+        className="pressable hover:cursor-pointer opacity-50 hover:opacity-100 scale-75 flex items-center justify-center"
       >
-        <RestartAltIcon />
+        <span ref={resetIconRef} className="inline-flex items-center justify-center">
+          <RestartAltIcon />
+        </span>
       </button>
 
       <button
@@ -28,9 +70,18 @@ export default function Controls({ isPaused, onTogglePause, onReset, onSkip }: C
         onClick={onTogglePause}
         title={isPaused ? 'Play (Space)' : 'Pause (Space)'}
         aria-label={isPaused ? 'Start timer' : 'Pause timer'}
-        className="hover:cursor-pointer hover:opacity-50 scale-150 mx-4 transition-opacity"
+        className="pressable hover:cursor-pointer hover:opacity-75 scale-150 mx-4 relative w-6 h-6 flex items-center justify-center"
       >
-        {isPaused ? <PlayArrowIcon /> : <PauseIcon />}
+        <PlayArrowIcon
+          className={`!absolute transition-[opacity,transform] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
+            isPaused ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
+          }`}
+        />
+        <PauseIcon
+          className={`!absolute transition-[opacity,transform] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
+            !isPaused ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
+          }`}
+        />
       </button>
 
       <button
@@ -38,9 +89,11 @@ export default function Controls({ isPaused, onTogglePause, onReset, onSkip }: C
         onClick={onSkip}
         title="Skip round (S)"
         aria-label="Skip round"
-        className="hover:cursor-pointer opacity-50 hover:opacity-100 scale-75 transition-opacity"
+        className="pressable hover:cursor-pointer opacity-50 hover:opacity-100 scale-75 flex items-center justify-center"
       >
-        <SkipNextIcon />
+        <span ref={skipIconRef} className="inline-flex items-center justify-center">
+          <SkipNextIcon />
+        </span>
       </button>
     </div>
   )

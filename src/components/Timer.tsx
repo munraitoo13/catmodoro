@@ -47,6 +47,8 @@ function getTimerDescription(timerType: TimerType): string {
 
 export default function Timer({ snapshot }: TimerProps) {
   const [isSettings, setIsSettings] = useState(false)
+  const [resetSeq, setResetSeq] = useState(0)
+  const [skipSeq, setSkipSeq] = useState(0)
   const lastVolumeRef = useRef<number>(0.5)
 
   const volume = snapshot?.config.volume ?? 0.5
@@ -56,6 +58,16 @@ export default function Timer({ snapshot }: TimerProps) {
       lastVolumeRef.current = volume
     }
   }, [volume])
+
+  const handleReset = () => {
+    setResetSeq((n) => n + 1)
+    resetTimer().catch(console.error)
+  }
+
+  const handleSkip = () => {
+    setSkipSeq((n) => n + 1)
+    skipRound().catch(console.error)
+  }
 
   const handleSaveConfig = async (nextConfig: AppConfig) => {
     await updateConfig(nextConfig)
@@ -93,9 +105,11 @@ export default function Timer({ snapshot }: TimerProps) {
         togglePause().catch(console.error)
       } else if (e.code === shortcuts.reset) {
         e.preventDefault()
+        setResetSeq((n) => n + 1)
         resetTimer().catch(console.error)
       } else if (e.code === shortcuts.skip) {
         e.preventDefault()
+        setSkipSeq((n) => n + 1)
         skipRound().catch(console.error)
       } else if (e.code === shortcuts.mute) {
         e.preventDefault()
@@ -127,7 +141,7 @@ export default function Timer({ snapshot }: TimerProps) {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center h-screen w-screen">
+    <div className="view-enter flex flex-col items-center justify-center h-screen w-screen">
       <div className="w-44 h-44">
         <CircularProgressbarWithChildren
           value={snapshot.remainingSeconds}
@@ -149,15 +163,13 @@ export default function Timer({ snapshot }: TimerProps) {
 
       <Controls
         isPaused={snapshot.isPaused}
+        resetSeq={resetSeq}
+        skipSeq={skipSeq}
         onTogglePause={() => {
           togglePause().catch(console.error)
         }}
-        onReset={() => {
-          resetTimer().catch(console.error)
-        }}
-        onSkip={() => {
-          skipRound().catch(console.error)
-        }}
+        onReset={handleReset}
+        onSkip={handleSkip}
       />
 
       <div className="opacity-50 text-sm">
@@ -169,7 +181,7 @@ export default function Timer({ snapshot }: TimerProps) {
         onClick={() => setIsSettings(true)}
         title="Settings"
         aria-label="Open settings"
-        className="hover:cursor-pointer hover:opacity-50 m-5 fixed bottom-0 right-0 transition-opacity"
+        className="settings-gear-btn pressable hover:cursor-pointer hover:opacity-75 m-5 fixed bottom-0 right-0 flex items-center justify-center"
       >
         <SettingsIcon />
       </button>
@@ -180,7 +192,7 @@ export default function Timer({ snapshot }: TimerProps) {
           onClick={handleMuteToggle}
           title="Mute / Unmute (M)"
           aria-label={volume === 0 ? 'Unmute' : 'Mute'}
-          className="flex items-center cursor-pointer hover:opacity-75 transition-opacity"
+          className="pressable flex items-center cursor-pointer hover:opacity-75"
         >
           {volume === 0 ? <VolumeOffIcon className="opacity-50" /> : <VolumeUpIcon />}
         </button>
