@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { CircularProgressbarWithChildren, buildStyles } from 'react-circular-progressbar'
 import 'react-circular-progressbar/dist/styles.css'
@@ -7,10 +7,6 @@ import SettingsIcon from '@mui/icons-material/Settings'
 import VolumeUpIcon from '@mui/icons-material/VolumeUp'
 import VolumeOffIcon from '@mui/icons-material/VolumeOff'
 
-import workMeow from '../assets/sounds/workMeow.mp3'
-import shortBreakMeow from '../assets/sounds/shortBreakMeow.mp3'
-import longBreakMeow from '../assets/sounds/longBreakMeow.mp3'
-
 import Settings from './Settings'
 import Controls from './Controls'
 import { resetTimer, skipRound, togglePause, updateConfig } from '../lib/tauri'
@@ -18,7 +14,6 @@ import type { AppConfig, TimerSnapshot, TimerType } from '../types/timer'
 
 interface TimerProps {
   snapshot: TimerSnapshot | null
-  lastPhaseEvent: { phase: TimerType; seq: number } | null
 }
 
 function formatSeconds(totalSeconds: number): string {
@@ -50,40 +45,17 @@ function getTimerDescription(timerType: TimerType): string {
   }
 }
 
-export default function Timer({ snapshot, lastPhaseEvent }: TimerProps) {
+export default function Timer({ snapshot }: TimerProps) {
   const [isSettings, setIsSettings] = useState(false)
   const lastVolumeRef = useRef<number>(0.5)
-  const lastPlayedSeqRef = useRef<number>(0)
-
-  const audios = useMemo(
-    () => ({
-      work: new Audio(workMeow),
-      shortBreak: new Audio(shortBreakMeow),
-      longBreak: new Audio(longBreakMeow)
-    }),
-    []
-  )
 
   const volume = snapshot?.config.volume ?? 0.5
 
   useEffect(() => {
-    Object.values(audios).forEach((audio) => {
-      audio.volume = Math.min(1, Math.max(0, volume))
-    })
     if (volume > 0) {
       lastVolumeRef.current = volume
     }
-  }, [audios, volume])
-
-  useEffect(() => {
-    if (!lastPhaseEvent || lastPhaseEvent.seq === lastPlayedSeqRef.current) return
-    lastPlayedSeqRef.current = lastPhaseEvent.seq
-    const sound = audios[lastPhaseEvent.phase]
-    sound.currentTime = 0
-    sound.play().catch(() => {
-      // Ignore autoplay rejections when audio device is unavailable
-    })
-  }, [audios, lastPhaseEvent])
+  }, [volume])
 
   const handleSaveConfig = async (nextConfig: AppConfig) => {
     await updateConfig(nextConfig)

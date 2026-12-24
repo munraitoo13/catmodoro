@@ -1,3 +1,4 @@
+use crate::audio;
 use crate::config::AppConfig;
 use crate::tray;
 use serde::{Deserialize, Serialize};
@@ -173,12 +174,17 @@ impl TimerEngine {
     }
 
     pub fn skip_round(&self, app: &AppHandle) -> TimerSnapshot {
-        let (snapshot, new_phase, notify) = {
+        let (snapshot, new_phase, notify, volume) = {
             let mut inner = self.inner.lock().expect("timer lock poisoned");
             let new_phase = inner.advance_phase();
-            (inner.snapshot(), new_phase, inner.config.notifications_enabled)
+            (
+                inner.snapshot(),
+                new_phase,
+                inner.config.notifications_enabled,
+                inner.config.volume,
+            )
         };
-        emit_phase_change(app, new_phase, notify);
+        emit_phase_change(app, new_phase, notify, volume);
         emit_state(app, &snapshot);
         snapshot
     }
@@ -206,7 +212,7 @@ impl TimerEngine {
             let mut interval = tokio::time::interval(Duration::from_millis(250));
             loop {
                 interval.tick().await;
-                let (maybe_snapshot, maybe_phase, notify) = {
+                let (maybe_snapshot, maybe_phase, notify, volume) = {
                     let mut guard = inner.lock().expect("timer lock poisoned");
                     if guard.is_paused {
                         continue;
@@ -227,14 +233,15 @@ impl TimerEngine {
                             Some(guard.snapshot()),
                             Some(new_phase),
                             guard.config.notifications_enabled,
+                            guard.config.volume,
                         )
                     } else {
-                        (Some(guard.snapshot()), None, false)
+                        (Some(guard.snapshot()), None, false, 0.0)
                     }
                 };
 
                 if let Some(phase) = maybe_phase {
-                    emit_phase_change(&app, phase, notify);
+                    emit_phase_change(&app, phase, notify, volume);
                 }
                 if let Some(snapshot) = maybe_snapshot {
                     emit_state(&app, &snapshot);
@@ -255,8 +262,9 @@ fn emit_state(app: &AppHandle, snapshot: &TimerSnapshot) {
     tray::update_tray(app, snapshot);
 }
 
-fn emit_phase_change(app: &AppHandle, phase: TimerType, send_notification: bool) {
+fn emit_phase_change(app: &AppHandle, phase: TimerType, send_notification: bool, volume: f64) {
     let _ = app.emit("timer-phase-changed", phase);
+    audio::play_phase_sound(phase, volume);
     if send_notification {
         let _ = app
             .notification()
