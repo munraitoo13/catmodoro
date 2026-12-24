@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CircularProgressbarWithChildren, buildStyles } from 'react-circular-progressbar'
 import 'react-circular-progressbar/dist/styles.css'
 
-import AddIcon from '@mui/icons-material/Add'
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted'
 import SettingsIcon from '@mui/icons-material/Settings'
 import VolumeUpIcon from '@mui/icons-material/VolumeUp'
 import VolumeOffIcon from '@mui/icons-material/VolumeOff'
@@ -222,8 +222,8 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
           </>
         ) : (
           <>
-            <AddIcon className="!w-3.5 !h-3.5 text-neutral-400" />
-            <span className="text-[11px] text-neutral-400">{t.tasks.addTask}</span>
+            <FormatListBulletedIcon className="!w-3.5 !h-3.5 text-neutral-400" />
+            <span className="text-[11px] text-neutral-300">{t.tasks.title}</span>
           </>
         )}
       </button>

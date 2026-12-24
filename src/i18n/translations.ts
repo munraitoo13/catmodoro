@@ -86,8 +86,13 @@ export interface Translations {
     placeholder: string
     add: string
     clearDone: string
+    filterAll: string
+    filterPending: string
+    filterCompleted: string
     emptyTitle: string
     emptyHint: string
+    emptyPending: string
+    emptyCompleted: string
     doneSection: string
     back: string
     deleteTask: string
@@ -175,8 +180,13 @@ export const translations: Record<ResolvedLocale, Translations> = {
       placeholder: 'What are you focusing on?',
       add: 'Add',
       clearDone: 'Clear done',
+      filterAll: 'All',
+      filterPending: 'Pending',
+      filterCompleted: 'Completed',
       emptyTitle: 'No tasks yet',
       emptyHint: 'Tasks auto-complete when focus rounds finish.',
+      emptyPending: 'No pending tasks',
+      emptyCompleted: 'No completed tasks',
       doneSection: 'Completed',
       back: 'Back',
       deleteTask: 'Delete task',
@@ -262,8 +272,13 @@ export const translations: Record<ResolvedLocale, Translations> = {
       placeholder: 'No que você vai focar?',
       add: 'Adicionar',
       clearDone: 'Limpar feitas',
+      filterAll: 'Todas',
+      filterPending: 'Pendentes',
+      filterCompleted: 'Concluídas',
       emptyTitle: 'Nenhuma tarefa ainda',
       emptyHint: 'As tarefas completam sozinhas ao fim do foco.',
+      emptyPending: 'Nenhuma tarefa pendente',
+      emptyCompleted: 'Nenhuma tarefa concluída',
       doneSection: 'Concluídas',
       back: 'Voltar',
       deleteTask: 'Remover tarefa',

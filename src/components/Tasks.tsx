@@ -14,6 +14,8 @@ import {
 } from '../lib/tauri'
 import type { TaskItem, TasksSnapshot } from '../types/timer'
 
+type TaskFilter = 'all' | 'pending' | 'completed'
+
 interface TasksProps {
   tasks: TasksSnapshot
   t: Translations
@@ -23,9 +25,24 @@ interface TasksProps {
 export default function Tasks({ tasks, t, onClose }: TasksProps) {
   const [title, setTitle] = useState('')
   const [estimate, setEstimate] = useState(1)
+  const [filter, setFilter] = useState<TaskFilter>('all')
 
   const pending = tasks.items.filter((item) => !item.completed)
   const completed = tasks.items.filter((item) => item.completed)
+
+  const filterOptions: { value: TaskFilter; label: string; count: number }[] = [
+    { value: 'all', label: t.tasks.filterAll, count: tasks.items.length },
+    { value: 'pending', label: t.tasks.filterPending, count: pending.length },
+    { value: 'completed', label: t.tasks.filterCompleted, count: completed.length }
+  ]
+
+  const filterIndex = filter === 'all' ? 0 : filter === 'pending' ? 1 : 2
+  const showPending = filter !== 'completed' && pending.length > 0
+  const showCompleted = filter !== 'pending' && completed.length > 0
+  const isEmpty =
+    (filter === 'all' && tasks.items.length === 0) ||
+    (filter === 'pending' && pending.length === 0) ||
+    (filter === 'completed' && completed.length === 0)
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -106,17 +123,54 @@ export default function Tasks({ tasks, t, onClose }: TasksProps) {
           </button>
         </div>
       </form>
+
+        <div className="relative grid grid-cols-3 w-full max-w-[288px] mt-3 bg-neutral-800/70 p-0.5 rounded-lg border border-white/5">
+          <span
+            aria-hidden="true"
+            style={{ transform: `translateX(${filterIndex * 100}%)` }}
+            className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-4px)/3)] rounded-md bg-neutral-700/90 transition-[transform] duration-[200ms] ease-[cubic-bezier(0.77,0,0.175,1)]"
+          />
+          {filterOptions.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setFilter(opt.value)}
+              className={`relative z-10 h-6 rounded-md text-[11px] font-medium transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1 ${
+                filter === opt.value ? 'text-white' : 'text-neutral-400 hover:text-neutral-200'
+              }`}
+            >
+              <span>{opt.label}</span>
+              {opt.count > 0 && (
+                <span
+                  className={`text-[10px] tabular-nums ${
+                    filter === opt.value ? 'text-neutral-300' : 'text-neutral-500'
+                  }`}
+                >
+                  {opt.count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4 flex flex-col items-center">
-      {tasks.items.length === 0 ? (
+      {isEmpty ? (
         <div className="w-full max-w-[288px] flex-1 flex flex-col items-center justify-center text-center px-4 opacity-70">
-          <p className="text-xs font-medium text-neutral-300 mb-1">{t.tasks.emptyTitle}</p>
-          <p className="text-[11px] text-neutral-500">{t.tasks.emptyHint}</p>
+          {filter === 'all' ? (
+            <>
+              <p className="text-xs font-medium text-neutral-300 mb-1">{t.tasks.emptyTitle}</p>
+              <p className="text-[11px] text-neutral-500">{t.tasks.emptyHint}</p>
+            </>
+          ) : filter === 'pending' ? (
+            <p className="text-xs font-medium text-neutral-400">{t.tasks.emptyPending}</p>
+          ) : (
+            <p className="text-xs font-medium text-neutral-400">{t.tasks.emptyCompleted}</p>
+          )}
         </div>
       ) : (
         <div className="w-full max-w-[288px] flex flex-col gap-3">
-          {pending.length > 0 && (
+          {showPending && (
             <div className="flex flex-col gap-1.5">
               {pending.map((item) => (
                 <TaskRow
@@ -129,11 +183,13 @@ export default function Tasks({ tasks, t, onClose }: TasksProps) {
             </div>
           )}
 
-          {completed.length > 0 && (
+          {showCompleted && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-medium text-neutral-500 px-0.5">
-                {t.tasks.doneSection} ({completed.length})
-              </span>
+              {filter === 'all' && (
+                <span className="text-[11px] font-medium text-neutral-500 px-0.5">
+                  {t.tasks.doneSection} ({completed.length})
+                </span>
+              )}
               {completed.map((item) => (
                 <TaskRow key={item.id} item={item} isActive={false} t={t} />
               ))}
