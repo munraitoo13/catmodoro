@@ -170,17 +170,32 @@ impl TimerEngine {
     }
 
     pub fn skip_round(&self, app: &AppHandle) -> TimerSnapshot {
-        let (snapshot, new_phase, volume, language) = {
+        let (snapshot, prev_phase, new_phase, volume, language) = {
             let mut inner = self.inner.lock().expect("timer lock poisoned");
+            let prev_phase = inner.timer_type;
             let new_phase = inner.advance_phase();
             (
                 inner.snapshot(),
+                prev_phase,
                 new_phase,
                 inner.config.volume,
                 inner.config.language,
             )
         };
-        emit_phase_change(app, new_phase, false, volume, language, None);
+        let completed_task = if prev_phase == TimerType::Work {
+            app.try_state::<TasksStore>()
+                .and_then(|tasks| tasks.record_focus_completion(app))
+        } else {
+            None
+        };
+        emit_phase_change(
+            app,
+            new_phase,
+            false,
+            volume,
+            language,
+            completed_task.as_deref(),
+        );
         emit_state(app, &snapshot);
         snapshot
     }

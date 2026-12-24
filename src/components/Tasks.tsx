@@ -41,23 +41,24 @@ export default function Tasks({ tasks, t, onClose }: TasksProps) {
   }
 
   return (
-    <div className="view-enter flex flex-col items-center w-screen h-screen pt-10 pb-16 px-5 overflow-y-auto">
-      <div className="w-full max-w-[288px] flex items-center justify-between mb-3">
-        <h2 className="text-base font-medium tracking-tight text-white">{t.tasks.title}</h2>
-        {completed.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              clearCompletedTasks().catch(console.error)
-            }}
-            className="pressable text-[11px] text-neutral-400 hover:text-white cursor-pointer"
-          >
-            {t.tasks.clearDone}
-          </button>
-        )}
-      </div>
+    <div className="view-enter flex flex-col w-screen h-screen pt-10 overflow-hidden">
+      <div className="shrink-0 flex flex-col items-center px-5 pb-3">
+        <div className="w-full max-w-[288px] flex items-center justify-between mb-3">
+          <h2 className="text-base font-medium tracking-tight text-white">{t.tasks.title}</h2>
+          {completed.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                clearCompletedTasks().catch(console.error)
+              }}
+              className="pressable text-[11px] text-neutral-400 hover:text-white cursor-pointer"
+            >
+              {t.tasks.clearDone}
+            </button>
+          )}
+        </div>
 
-      <form onSubmit={handleAdd} className="w-full max-w-[288px] flex flex-col gap-2 mb-4">
+        <form onSubmit={handleAdd} className="w-full max-w-[288px] flex flex-col gap-2">
         <div className="flex items-center gap-1.5">
           <input
             type="text"
@@ -105,7 +106,9 @@ export default function Tasks({ tasks, t, onClose }: TasksProps) {
           </button>
         </div>
       </form>
+      </div>
 
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4 flex flex-col items-center">
       {tasks.items.length === 0 ? (
         <div className="w-full max-w-[288px] flex-1 flex flex-col items-center justify-center text-center px-4 opacity-70">
           <p className="text-xs font-medium text-neutral-300 mb-1">{t.tasks.emptyTitle}</p>
@@ -138,8 +141,9 @@ export default function Tasks({ tasks, t, onClose }: TasksProps) {
           )}
         </div>
       )}
+      </div>
 
-      <div className="fixed bottom-0 left-0 right-0 h-14 bg-neutral-900/95 backdrop-blur-sm border-t border-white/5 px-6 flex items-center justify-center">
+      <div className="shrink-0 h-14 bg-neutral-900 border-t border-white/5 px-6 flex items-center justify-center">
         <button
           type="button"
           onClick={onClose}

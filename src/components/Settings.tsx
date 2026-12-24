@@ -192,25 +192,29 @@ export default function Settings({ config, t, onSave, onClose }: SettingsProps) 
   ]
 
   return (
-    <div className="view-enter flex flex-col items-center w-screen h-screen pt-10 pb-16 px-5 overflow-y-auto">
-      <div className="w-full max-w-[280px] flex flex-col items-center mb-4">
-        <h2 className="text-base font-medium tracking-tight mb-3 text-white">{t.settings.title}</h2>
+    <div className="view-enter flex flex-col w-screen h-screen pt-10 overflow-hidden">
+      <div className="shrink-0 flex flex-col items-center px-5 pb-3">
+        <div className="w-full max-w-[280px] flex flex-col items-center">
+          <h2 className="text-base font-medium tracking-tight mb-3 text-white">{t.settings.title}</h2>
 
-        <div className="relative grid grid-cols-2 w-full bg-neutral-800/70 p-0.5 rounded-lg border border-white/5">
-          <span
-            aria-hidden="true"
-            className={`absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-neutral-700/90 transition-[transform] duration-[200ms] ease-[cubic-bezier(0.77,0,0.175,1)] ${
-              tab === 'advanced' ? 'translate-x-full' : 'translate-x-0'
-            }`}
-          />
-          <TabButton active={tab === 'general'} onClick={() => setTab('general')}>
-            {t.settings.generalTab}
-          </TabButton>
-          <TabButton active={tab === 'advanced'} onClick={() => setTab('advanced')}>
-            {t.settings.advancedTab}
-          </TabButton>
+          <div className="relative grid grid-cols-2 w-full bg-neutral-800/70 p-0.5 rounded-lg border border-white/5">
+            <span
+              aria-hidden="true"
+              className={`absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-neutral-700/90 transition-[transform] duration-[200ms] ease-[cubic-bezier(0.77,0,0.175,1)] ${
+                tab === 'advanced' ? 'translate-x-full' : 'translate-x-0'
+              }`}
+            />
+            <TabButton active={tab === 'general'} onClick={() => setTab('general')}>
+              {t.settings.generalTab}
+            </TabButton>
+            <TabButton active={tab === 'advanced'} onClick={() => setTab('advanced')}>
+              {t.settings.advancedTab}
+            </TabButton>
+          </div>
         </div>
       </div>
+
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4 flex flex-col items-center">
 
       {tab === 'general' ? (
         <div className="w-full max-w-[280px] flex flex-col gap-4">
@@ -397,8 +401,9 @@ export default function Settings({ config, t, onSave, onClose }: SettingsProps) 
           )}
         </div>
       )}
+      </div>
 
-      <div className="fixed bottom-0 left-0 right-0 h-14 bg-neutral-900/95 backdrop-blur-sm border-t border-white/5 px-6 flex items-center justify-center gap-3">
+      <div className="shrink-0 h-14 bg-neutral-900 border-t border-white/5 px-6 flex items-center justify-center gap-3">
         <button
           type="button"
           onClick={onClose}
