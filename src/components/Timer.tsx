@@ -46,11 +46,13 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
   const [resetSeq, setResetSeq] = useState(0)
   const [skipSeq, setSkipSeq] = useState(0)
   const [isDraggingVolume, setIsDraggingVolume] = useState(false)
+  const [isVolumeHovered, setIsVolumeHovered] = useState(false)
   const [dragPercent, setDragPercent] = useState<number | null>(null)
   const lastVolumeRef = useRef<number>(0.5)
 
   const volume = snapshot?.config.volume ?? 0.5
   const volumePercent = dragPercent ?? Math.round(volume * 100)
+  const isVolumeOpen = isVolumeHovered || isDraggingVolume
 
   useEffect(() => {
     if (!isDraggingVolume) return
@@ -236,52 +238,66 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
         <SettingsIcon />
       </button>
 
-      <div className="flex items-center fixed bottom-0 m-5 left-0 gap-2">
+      <div
+        onMouseLeave={() => setIsVolumeHovered(false)}
+        className={`flex items-center fixed bottom-0 m-5 left-0 ${
+          isVolumeOpen ? 'pointer-events-auto' : 'pointer-events-none'
+        }`}
+      >
         <button
           type="button"
           onClick={handleMuteToggle}
-          title={volume === 0 ? t.controls.unmute : t.controls.mute}
-          aria-label={volume === 0 ? t.controls.unmute : t.controls.mute}
-          className="pressable flex items-center cursor-pointer hover:opacity-75"
+          onMouseEnter={() => setIsVolumeHovered(true)}
+          title={volumePercent === 0 ? t.controls.unmute : t.controls.mute}
+          aria-label={volumePercent === 0 ? t.controls.unmute : t.controls.mute}
+          className="pressable pointer-events-auto flex items-center cursor-pointer hover:opacity-75"
         >
-          {volume === 0 ? <VolumeOffIcon className="opacity-50" /> : <VolumeUpIcon />}
+          {volumePercent === 0 ? <VolumeOffIcon className="opacity-50" /> : <VolumeUpIcon />}
         </button>
 
-        <div className="relative flex items-center">
-          <div
-            aria-hidden="true"
-            style={{ left: `calc(${volumePercent}% + ${6 - volumePercent * 0.12}px)` }}
-            className="pointer-events-none absolute -top-7 -translate-x-1/2"
-          >
+        <div
+          className={`relative pl-2.5 flex items-center origin-left transition-[opacity,transform] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
+            isVolumeOpen
+              ? 'opacity-100 translate-x-0 scale-100 pointer-events-auto'
+              : 'opacity-0 -translate-x-2 scale-95 pointer-events-none'
+          }`}
+        >
+          <div className="relative flex items-center">
             <div
-              className={`origin-bottom px-1.5 py-0.5 rounded-md bg-neutral-800 border border-white/10 text-[10px] font-medium tabular-nums text-white shadow-sm transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                isDraggingVolume
-                  ? 'opacity-100 translate-y-0 scale-100'
-                  : 'opacity-0 translate-y-1 scale-95'
-              }`}
+              aria-hidden="true"
+              style={{ left: `calc(${volumePercent}% + ${6 - volumePercent * 0.12}px)` }}
+              className="pointer-events-none absolute -top-7 -translate-x-1/2"
             >
-              {volumePercent}%
+              <div
+                className={`origin-bottom px-1.5 py-0.5 rounded-md bg-neutral-800 border border-white/10 text-[10px] font-medium tabular-nums text-white shadow-sm transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                  isDraggingVolume
+                    ? 'opacity-100 translate-y-0 scale-100'
+                    : 'opacity-0 translate-y-1 scale-95'
+                }`}
+              >
+                {volumePercent}%
+              </div>
             </div>
-          </div>
 
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={volumePercent}
-            data-muted={volumePercent === 0}
-            onPointerDown={() => {
-              setIsDraggingVolume(true)
-              setDragPercent(volumePercent)
-            }}
-            onChange={(e) => handleVolumeChange(Number(e.target.value))}
-            aria-label={t.controls.volume}
-            style={{
-              background: `linear-gradient(to right, ${volumePercent === 0 ? '#525252' : '#ffffff'} 0%, ${volumePercent === 0 ? '#525252' : '#ffffff'} ${volumePercent}%, #262626 ${volumePercent}%, #262626 100%)`
-            }}
-            className="volume-slider w-28 cursor-pointer rounded-full appearance-none h-1.5 focus:outline-none"
-          />
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={volumePercent}
+              data-muted={volumePercent === 0}
+              onPointerDown={() => {
+                setIsDraggingVolume(true)
+                setDragPercent(volumePercent)
+              }}
+              onChange={(e) => handleVolumeChange(Number(e.target.value))}
+              aria-label={t.controls.volume}
+              style={{
+                background: `linear-gradient(to right, ${volumePercent === 0 ? '#525252' : '#ffffff'} 0%, ${volumePercent === 0 ? '#525252' : '#ffffff'} ${volumePercent}%, #262626 ${volumePercent}%, #262626 100%)`
+              }}
+              className="volume-slider w-28 cursor-pointer rounded-full appearance-none h-1.5 focus:outline-none"
+            />
+          </div>
         </div>
       </div>
     </div>
