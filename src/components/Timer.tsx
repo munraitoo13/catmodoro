@@ -46,14 +46,18 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
   const [resetSeq, setResetSeq] = useState(0)
   const [skipSeq, setSkipSeq] = useState(0)
   const [isDraggingVolume, setIsDraggingVolume] = useState(false)
+  const [dragPercent, setDragPercent] = useState<number | null>(null)
   const lastVolumeRef = useRef<number>(0.5)
 
   const volume = snapshot?.config.volume ?? 0.5
-  const volumePercent = Math.round(volume * 100)
+  const volumePercent = dragPercent ?? Math.round(volume * 100)
 
   useEffect(() => {
     if (!isDraggingVolume) return
-    const stopDragging = () => setIsDraggingVolume(false)
+    const stopDragging = () => {
+      setIsDraggingVolume(false)
+      setDragPercent(null)
+    }
     window.addEventListener('pointerup', stopDragging)
     window.addEventListener('pointercancel', stopDragging)
     return () => {
@@ -83,16 +87,20 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
     setView('timer')
   }
 
-  const handleVolumeChange = (nextVolume: number) => {
+  const handleVolumeChange = (nextPercent: number) => {
     if (!snapshot) return
-    const clamped = Math.min(1, Math.max(0, nextVolume))
-    updateConfig({ ...snapshot.config, volume: clamped }).catch(console.error)
+    const clampedPercent = Math.min(100, Math.max(0, Math.round(nextPercent)))
+    if (isDraggingVolume) {
+      setDragPercent(clampedPercent)
+    }
+    updateConfig({ ...snapshot.config, volume: clampedPercent / 100 }).catch(console.error)
   }
 
   const handleMuteToggle = () => {
     if (!snapshot) return
-    const nextVolume = snapshot.config.volume === 0 ? lastVolumeRef.current || 0.5 : 0
-    handleVolumeChange(nextVolume)
+    const nextPercent =
+      volumePercent === 0 ? Math.round((lastVolumeRef.current || 0.5) * 100) : 0
+    handleVolumeChange(nextPercent)
   }
 
   useEffect(() => {
@@ -258,18 +266,21 @@ export default function Timer({ snapshot, tasks, t }: TimerProps) {
 
           <input
             type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={volume}
-            data-muted={volume === 0}
-            onPointerDown={() => setIsDraggingVolume(true)}
-            onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
+            min={0}
+            max={100}
+            step={1}
+            value={volumePercent}
+            data-muted={volumePercent === 0}
+            onPointerDown={() => {
+              setIsDraggingVolume(true)
+              setDragPercent(volumePercent)
+            }}
+            onChange={(e) => handleVolumeChange(Number(e.target.value))}
             aria-label={t.controls.volume}
             style={{
-              background: `linear-gradient(to right, ${volume === 0 ? '#525252' : '#ffffff'} 0%, ${volume === 0 ? '#525252' : '#ffffff'} ${volumePercent}%, #262626 ${volumePercent}%, #262626 100%)`
+              background: `linear-gradient(to right, ${volumePercent === 0 ? '#525252' : '#ffffff'} 0%, ${volumePercent === 0 ? '#525252' : '#ffffff'} ${volumePercent}%, #262626 ${volumePercent}%, #262626 100%)`
             }}
-            className="volume-slider w-20 cursor-pointer rounded-full appearance-none h-1.5 focus:outline-none"
+            className="volume-slider w-28 cursor-pointer rounded-full appearance-none h-1.5 focus:outline-none"
           />
         </div>
       </div>
