@@ -1,5 +1,12 @@
 export type TimerType = 'work' | 'shortBreak' | 'longBreak'
 
+export interface ShortcutsConfig {
+  togglePause: string
+  reset: string
+  skip: string
+  mute: string
+}
+
 export interface AppConfig {
   work: number
   shortBreak: number
@@ -9,6 +16,10 @@ export interface AppConfig {
   notificationsEnabled: boolean
   minimizeToTray: boolean
   alwaysOnTop: boolean
+  autoStartBreaks: boolean
+  autoStartWork: boolean
+  shortcutsEnabled: boolean
+  shortcuts: ShortcutsConfig
 }
 
 export interface TimerSnapshot {

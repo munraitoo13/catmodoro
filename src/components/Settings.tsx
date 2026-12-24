@@ -6,8 +6,45 @@ import {
   enable as enableAutostart,
   isEnabled as isAutostartEnabled
 } from '@tauri-apps/plugin-autostart'
-import { getConfigPath } from '../lib/tauri'
-import type { AppConfig } from '../types/timer'
+import { open } from '@tauri-apps/plugin-dialog'
+import {
+  getConfigPath,
+  moveConfigDir,
+  openConfigFolder,
+  resetDefaults,
+  testNotification,
+  testSound
+} from '../lib/tauri'
+import type { AppConfig, ShortcutsConfig } from '../types/timer'
+
+type SettingsTab = 'general' | 'advanced'
+type ShortcutAction = keyof ShortcutsConfig
+
+const SHORTCUT_LABELS: { key: ShortcutAction; label: string }[] = [
+  { key: 'togglePause', label: 'Play / Pause' },
+  { key: 'reset', label: 'Reset' },
+  { key: 'skip', label: 'Skip round' },
+  { key: 'mute', label: 'Mute / Unmute' }
+]
+
+const MODIFIER_CODES = new Set([
+  'ShiftLeft',
+  'ShiftRight',
+  'ControlLeft',
+  'ControlRight',
+  'AltLeft',
+  'AltRight',
+  'MetaLeft',
+  'MetaRight'
+])
+
+function formatKeyCode(code: string): string {
+  if (code === 'Space') return 'Space'
+  if (code.startsWith('Key')) return code.slice(3)
+  if (code.startsWith('Digit')) return code.slice(5)
+  if (code.startsWith('Arrow')) return code.slice(5)
+  return code
+}
 
 interface SettingsProps {
   config: AppConfig
@@ -16,10 +53,15 @@ interface SettingsProps {
 }
 
 export default function Settings({ config, onSave, onClose }: SettingsProps) {
+  const [tab, setTab] = useState<SettingsTab>('general')
   const [draft, setDraft] = useState<AppConfig>(config)
   const [autostart, setAutostart] = useState(false)
-  const [configPath, setConfigPath] = useState<string>('')
+  const [configPath, setConfigPath] = useState('')
   const [saving, setSaving] = useState(false)
+  const [recordingAction, setRecordingAction] = useState<ShortcutAction | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
 
   useEffect(() => {
     setDraft(config)
@@ -33,6 +75,42 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
       .then(setConfigPath)
       .catch(() => setConfigPath(''))
   }, [])
+
+  useEffect(() => {
+    if (!recordingAction) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+
+      if (e.code === 'Escape') {
+        setRecordingAction(null)
+        return
+      }
+      if (MODIFIER_CODES.has(e.code)) {
+        return
+      }
+
+      setDraft((prev) => ({
+        ...prev,
+        shortcuts: {
+          ...prev.shortcuts,
+          [recordingAction]: e.code
+        }
+      }))
+      setRecordingAction(null)
+    }
+
+    window.addEventListener('keydown', handleKeyDown, true)
+    return () => window.removeEventListener('keydown', handleKeyDown, true)
+  }, [recordingAction])
+
+  const showStatus = (msg: string) => {
+    setStatusMessage(msg)
+    window.setTimeout(() => {
+      setStatusMessage((current) => (current === msg ? null : current))
+    }, 2200)
+  }
 
   const handleSave = async () => {
     setSaving(true)
@@ -63,67 +141,223 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
     }
   }
 
+  const handleCopyPath = async () => {
+    if (!configPath) return
+    try {
+      await navigator.clipboard.writeText(configPath)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      showStatus('Failed to copy path')
+    }
+  }
+
+  const handleChangeFolder = async () => {
+    try {
+      const selected = await open({ directory: true, multiple: false })
+      if (typeof selected === 'string' && selected.length > 0) {
+        const nextPath = await moveConfigDir(selected)
+        setConfigPath(nextPath)
+        showStatus('Config moved')
+      }
+    } catch (err) {
+      console.error('Failed to move config folder:', err)
+      showStatus('Failed to move config')
+    }
+  }
+
+  const handleResetDefaults = async () => {
+    if (!confirmReset) {
+      setConfirmReset(true)
+      window.setTimeout(() => setConfirmReset(false), 3000)
+      return
+    }
+    try {
+      const next = await resetDefaults()
+      setDraft(next.config)
+      setConfirmReset(false)
+      showStatus('Defaults restored')
+    } catch (err) {
+      console.error('Failed to reset defaults:', err)
+      showStatus('Reset failed')
+    }
+  }
+
   return (
-    <div className="flex flex-col items-center w-screen h-screen pt-12 pb-16 px-6 overflow-y-auto">
-      <h2 className="text-lg font-medium tracking-tight mb-5 text-white">Timer settings</h2>
+    <div className="flex flex-col items-center w-screen h-screen pt-10 pb-16 px-5 overflow-y-auto">
+      <div className="w-full max-w-[280px] flex flex-col items-center mb-4">
+        <h2 className="text-base font-medium tracking-tight mb-3 text-white">Settings</h2>
 
-      <div className="grid grid-cols-2 gap-3 w-full max-w-[268px] mb-5">
-        <NumberStepper
-          label="Work (min)"
-          value={draft.work}
-          accentClass="focus-within:border-red-400/60"
-          onChange={(work) => setDraft({ ...draft, work })}
-        />
-        <NumberStepper
-          label="Short break (min)"
-          value={draft.shortBreak}
-          accentClass="focus-within:border-green-400/60"
-          onChange={(shortBreak) => setDraft({ ...draft, shortBreak })}
-        />
-        <NumberStepper
-          label="Long break (min)"
-          value={draft.longBreak}
-          accentClass="focus-within:border-blue-400/60"
-          onChange={(longBreak) => setDraft({ ...draft, longBreak })}
-        />
-        <NumberStepper
-          label="Rounds"
-          value={draft.rounds}
-          accentClass="focus-within:border-white/30"
-          onChange={(rounds) => setDraft({ ...draft, rounds })}
-        />
+        <div className="grid grid-cols-2 w-full bg-neutral-800/70 p-0.5 rounded-lg border border-white/5">
+          <TabButton active={tab === 'general'} onClick={() => setTab('general')}>
+            General
+          </TabButton>
+          <TabButton active={tab === 'advanced'} onClick={() => setTab('advanced')}>
+            Advanced
+          </TabButton>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-2 w-full max-w-[268px]">
-        <ToggleRow
-          label="Native notifications"
-          checked={draft.notificationsEnabled}
-          onChange={(checked) => setDraft({ ...draft, notificationsEnabled: checked })}
-        />
-        <ToggleRow
-          label="Minimize to tray on close"
-          checked={draft.minimizeToTray}
-          onChange={(checked) => setDraft({ ...draft, minimizeToTray: checked })}
-        />
-        <ToggleRow
-          label="Always on top"
-          checked={draft.alwaysOnTop}
-          onChange={(checked) => setDraft({ ...draft, alwaysOnTop: checked })}
-        />
-        <ToggleRow
-          label="Launch at startup"
-          checked={autostart}
-          onChange={handleAutostartToggle}
-        />
-      </div>
+      {tab === 'general' ? (
+        <div className="w-full max-w-[280px] flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3">
+            <NumberStepper
+              label="Work (min)"
+              value={draft.work}
+              accentClass="focus-within:border-red-400/60"
+              onChange={(work) => setDraft({ ...draft, work })}
+            />
+            <NumberStepper
+              label="Short break (min)"
+              value={draft.shortBreak}
+              accentClass="focus-within:border-green-400/60"
+              onChange={(shortBreak) => setDraft({ ...draft, shortBreak })}
+            />
+            <NumberStepper
+              label="Long break (min)"
+              value={draft.longBreak}
+              accentClass="focus-within:border-blue-400/60"
+              onChange={(longBreak) => setDraft({ ...draft, longBreak })}
+            />
+            <NumberStepper
+              label="Rounds"
+              value={draft.rounds}
+              accentClass="focus-within:border-white/30"
+              onChange={(rounds) => setDraft({ ...draft, rounds })}
+            />
+          </div>
 
-      {configPath && (
-        <p
-          className="mt-4 text-[10px] text-neutral-500 text-center break-all max-w-[268px] select-text"
-          title={configPath}
-        >
-          {configPath}
-        </p>
+          <div className="flex flex-col gap-1.5">
+            <ToggleRow
+              label="Notifications"
+              checked={draft.notificationsEnabled}
+              onChange={(checked) => setDraft({ ...draft, notificationsEnabled: checked })}
+            />
+            <ToggleRow
+              label="Close to tray"
+              checked={draft.minimizeToTray}
+              onChange={(checked) => setDraft({ ...draft, minimizeToTray: checked })}
+            />
+            <ToggleRow
+              label="Always on top"
+              checked={draft.alwaysOnTop}
+              onChange={(checked) => setDraft({ ...draft, alwaysOnTop: checked })}
+            />
+            <ToggleRow
+              label="Start on login"
+              checked={autostart}
+              onChange={handleAutostartToggle}
+            />
+            <ToggleRow
+              label="Auto-start breaks"
+              checked={draft.autoStartBreaks}
+              onChange={(checked) => setDraft({ ...draft, autoStartBreaks: checked })}
+            />
+            <ToggleRow
+              label="Auto-start focus"
+              checked={draft.autoStartWork}
+              onChange={(checked) => setDraft({ ...draft, autoStartWork: checked })}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="w-full max-w-[280px] flex flex-col gap-4 pb-2">
+          <section className="flex flex-col gap-1.5">
+            <SectionTitle>Shortcuts</SectionTitle>
+            <ToggleRow
+              label="Keyboard shortcuts"
+              checked={draft.shortcutsEnabled}
+              onChange={(checked) => setDraft({ ...draft, shortcutsEnabled: checked })}
+            />
+            {draft.shortcutsEnabled && (
+              <div className="flex flex-col gap-1.5 mt-0.5">
+                {SHORTCUT_LABELS.map(({ key, label }) => {
+                  const isRecording = recordingAction === key
+                  return (
+                    <div
+                      key={key}
+                      className="flex items-center justify-between w-full px-3 py-1.5 rounded-lg bg-neutral-800/60 border border-white/5"
+                    >
+                      <span className="text-xs text-neutral-300">{label}</span>
+                      <button
+                        type="button"
+                        onClick={() => setRecordingAction(isRecording ? null : key)}
+                        className={`min-w-[68px] h-6 px-2 rounded-md text-[11px] font-medium tabular-nums transition-colors cursor-pointer border ${
+                          isRecording
+                            ? 'bg-red-400/20 border-red-400/60 text-red-300'
+                            : 'bg-neutral-900/80 border-white/10 text-neutral-200 hover:bg-neutral-700/80'
+                        }`}
+                      >
+                        {isRecording ? 'Press key...' : formatKeyCode(draft.shortcuts[key])}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="flex flex-col gap-1.5">
+            <SectionTitle>Diagnostics</SectionTitle>
+            <div className="grid grid-cols-2 gap-2">
+              <ActionButton
+                onClick={() => {
+                  testSound(draft.volume > 0 ? draft.volume : 0.5).catch(console.error)
+                }}
+              >
+                Test sound
+              </ActionButton>
+              <ActionButton
+                onClick={() => {
+                  testNotification()
+                    .then(() => showStatus('Notification sent'))
+                    .catch(() => showStatus('Notification failed'))
+                }}
+              >
+                Test notification
+              </ActionButton>
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-1.5">
+            <SectionTitle>Config file</SectionTitle>
+            <div
+              className="rounded-lg bg-neutral-800/60 border border-white/5 px-2.5 py-2 text-[10px] text-neutral-400 break-all select-text leading-relaxed"
+              title={configPath}
+            >
+              {configPath || 'Loading...'}
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              <ActionButton
+                onClick={() => {
+                  openConfigFolder().catch(() => showStatus('Failed to open'))
+                }}
+              >
+                Open
+              </ActionButton>
+              <ActionButton onClick={handleCopyPath}>{copied ? 'Copied' : 'Copy'}</ActionButton>
+              <ActionButton onClick={handleChangeFolder}>Move</ActionButton>
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={handleResetDefaults}
+              className={`w-full h-8 rounded-lg text-xs font-medium transition-colors cursor-pointer border ${
+                confirmReset
+                  ? 'bg-red-500/20 border-red-400/50 text-red-300 hover:bg-red-500/30'
+                  : 'bg-neutral-800/60 border-white/5 text-neutral-300 hover:bg-neutral-800 hover:text-white'
+              }`}
+            >
+              {confirmReset ? 'Confirm reset?' : 'Reset to defaults'}
+            </button>
+          </section>
+
+          {statusMessage && (
+            <p className="text-[11px] text-neutral-400 text-center">{statusMessage}</p>
+          )}
+        </div>
       )}
 
       <div className="fixed bottom-0 left-0 right-0 h-14 bg-neutral-900/95 backdrop-blur-sm border-t border-white/5 px-6 flex items-center justify-center gap-3">
@@ -145,6 +379,44 @@ export default function Settings({ config, onSave, onClose }: SettingsProps) {
         </button>
       </div>
     </div>
+  )
+}
+
+function SectionTitle({ children }: { children: string }) {
+  return <span className="text-[11px] font-medium text-neutral-500 px-0.5">{children}</span>
+}
+
+function TabButton({
+  active,
+  onClick,
+  children
+}: {
+  active: boolean
+  onClick: () => void
+  children: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`h-7 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+        active ? 'bg-neutral-700/90 text-white' : 'text-neutral-400 hover:text-neutral-200'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function ActionButton({ onClick, children }: { onClick: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="h-7 px-2 rounded-lg text-[11px] font-medium bg-neutral-800/70 border border-white/5 text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors cursor-pointer"
+    >
+      {children}
+    </button>
   )
 }
 

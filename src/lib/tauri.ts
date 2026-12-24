@@ -22,6 +22,17 @@ export const closeWindow = (): Promise<void> => invoke<void>('close_window')
 
 export const getConfigPath = (): Promise<string> => invoke<string>('get_config_path')
 
+export const openConfigFolder = (): Promise<void> => invoke<void>('open_config_folder')
+
+export const moveConfigDir = (newDir: string): Promise<string> =>
+  invoke<string>('move_config_dir', { newDir })
+
+export const testSound = (volume: number): Promise<void> => invoke<void>('test_sound', { volume })
+
+export const testNotification = (): Promise<void> => invoke<void>('test_notification')
+
+export const resetDefaults = (): Promise<TimerSnapshot> => invoke<TimerSnapshot>('reset_defaults')
+
 export const onTimerState = (handler: (snapshot: TimerSnapshot) => void): Promise<UnlistenFn> =>
   listen<TimerSnapshot>('timer-state', (event) => handler(event.payload))
 

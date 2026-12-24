@@ -1,4 +1,4 @@
-use crate::timer::{format_mmss, TimerEngine, TimerSnapshot};
+use crate::timer::{TimerEngine, TimerSnapshot, format_mmss};
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};

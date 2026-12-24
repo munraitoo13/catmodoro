@@ -4,8 +4,11 @@ mod timer;
 mod tray;
 
 use config::{config_file_path, load_config, save_config, AppConfig};
+use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State, WindowEvent};
-use timer::{TimerEngine, TimerSnapshot};
+use tauri_plugin_notification::NotificationExt;
+use tauri_plugin_opener::OpenerExt;
+use timer::{TimerEngine, TimerSnapshot, TimerType};
 
 #[tauri::command]
 fn get_state(engine: State<'_, TimerEngine>) -> TimerSnapshot {
@@ -78,6 +81,57 @@ fn get_config_path(app: AppHandle) -> Result<String, String> {
     config_file_path(&app).map(|p| p.display().to_string())
 }
 
+#[tauri::command]
+fn open_config_folder(app: AppHandle) -> Result<(), String> {
+    let path = config_file_path(&app)?;
+    let dir = path
+        .parent()
+        .ok_or_else(|| "Failed to resolve config parent folder".to_string())?;
+    std::fs::create_dir_all(dir)
+        .map_err(|e| format!("Failed to create config folder: {e}"))?;
+    app.opener()
+        .open_path(dir.to_string_lossy().to_string(), None::<&str>)
+        .map_err(|e| format!("Failed to open folder: {e}"))
+}
+
+#[tauri::command]
+fn move_config_dir(
+    app: AppHandle,
+    engine: State<'_, TimerEngine>,
+    new_dir: String,
+) -> Result<String, String> {
+    let new_path = config::move_config_dir(&app, PathBuf::from(new_dir), &engine.snapshot().config)?;
+    Ok(new_path.display().to_string())
+}
+
+#[tauri::command]
+fn test_sound(volume: f64) {
+    audio::play_phase_sound(TimerType::Work, volume);
+}
+
+#[tauri::command]
+fn test_notification(app: AppHandle) -> Result<(), String> {
+    app.notification()
+        .builder()
+        .title("Catmodoro")
+        .body("Notifications are working!")
+        .show()
+        .map_err(|e| format!("Failed to send notification: {e}"))
+}
+
+#[tauri::command]
+fn reset_defaults(
+    app: AppHandle,
+    engine: State<'_, TimerEngine>,
+) -> Result<TimerSnapshot, String> {
+    let defaults = AppConfig::default();
+    save_config(&app, &defaults)?;
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_always_on_top(defaults.always_on_top);
+    }
+    Ok(engine.update_config(&app, defaults))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut builder = tauri::Builder::default();
@@ -95,6 +149,7 @@ pub fn run() {
     }
 
     builder
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_store::Builder::new().build())
@@ -148,6 +203,11 @@ pub fn run() {
             minimize_window,
             close_window,
             get_config_path,
+            open_config_folder,
+            move_config_dir,
+            test_sound,
+            test_notification,
+            reset_defaults,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

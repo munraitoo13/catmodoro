@@ -16,6 +16,7 @@
     "core:window:allow-set-always-on-top",
     "opener:default",
     "notification:default",
-    "store:default"
+    "store:default",
+    "dialog:default"
   ]
 }

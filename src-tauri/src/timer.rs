@@ -96,8 +96,12 @@ impl TimerInner {
                 let total = self.duration_for(next_type);
                 self.total_seconds = total;
                 self.remaining_seconds = total;
-                if !self.is_paused {
+                if self.config.auto_start_breaks {
+                    self.is_paused = false;
                     self.last_tick = Some(Instant::now());
+                } else {
+                    self.is_paused = true;
+                    self.last_tick = None;
                 }
             }
             TimerType::ShortBreak => {
@@ -106,8 +110,12 @@ impl TimerInner {
                 self.total_seconds = total;
                 self.remaining_seconds = total;
                 self.current_round = self.current_round.saturating_add(1);
-                self.is_paused = true;
-                self.last_tick = None;
+                self.is_paused = !self.config.auto_start_work;
+                self.last_tick = if self.is_paused {
+                    None
+                } else {
+                    Some(Instant::now())
+                };
             }
             TimerType::LongBreak => {
                 self.timer_type = TimerType::Work;
@@ -115,8 +123,12 @@ impl TimerInner {
                 self.total_seconds = total;
                 self.remaining_seconds = total;
                 self.current_round = 1;
-                self.is_paused = true;
-                self.last_tick = None;
+                self.is_paused = !self.config.auto_start_work;
+                self.last_tick = if self.is_paused {
+                    None
+                } else {
+                    Some(Instant::now())
+                };
             }
         }
         self.timer_type

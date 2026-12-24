@@ -75,7 +75,9 @@ export default function Timer({ snapshot }: TimerProps) {
   }
 
   useEffect(() => {
-    if (isSettings || !snapshot) return
+    if (isSettings || !snapshot || !snapshot.config.shortcutsEnabled) return
+
+    const { shortcuts } = snapshot.config
 
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
@@ -86,16 +88,16 @@ export default function Timer({ snapshot }: TimerProps) {
         return
       }
 
-      if (e.code === 'Space') {
+      if (e.code === shortcuts.togglePause) {
         e.preventDefault()
         togglePause().catch(console.error)
-      } else if (e.key === 'r' || e.key === 'R') {
+      } else if (e.code === shortcuts.reset) {
         e.preventDefault()
         resetTimer().catch(console.error)
-      } else if (e.key === 's' || e.key === 'S') {
+      } else if (e.code === shortcuts.skip) {
         e.preventDefault()
         skipRound().catch(console.error)
-      } else if (e.key === 'm' || e.key === 'M') {
+      } else if (e.code === shortcuts.mute) {
         e.preventDefault()
         const nextVolume = snapshot.config.volume === 0 ? lastVolumeRef.current || 0.5 : 0
         updateConfig({ ...snapshot.config, volume: nextVolume }).catch(console.error)
